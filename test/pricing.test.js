@@ -12,8 +12,8 @@ vm.runInContext(
   fs.readFileSync("js/data.js", "utf8") + "\n" + fs.readFileSync("js/pricing.js", "utf8"),
   sandbox
 );
-const { PACKAGES, ITEMS, BUSINESS, CONFIRMATION, DELIVERY_ZONES, HelloMayaPricing } = vm.runInContext(
-  "({ PACKAGES, ITEMS, BUSINESS, CONFIRMATION, DELIVERY_ZONES, HelloMayaPricing })",
+const { PACKAGES, ITEMS, BUSINESS, CONFIRMATION, TABLE_CLOTH, POLICY, FAQ, DELIVERY_ZONES, HelloMayaPricing } = vm.runInContext(
+  "({ PACKAGES, ITEMS, BUSINESS, CONFIRMATION, TABLE_CLOTH, POLICY, FAQ, DELIVERY_ZONES, HelloMayaPricing })",
   sandbox
 );
 const { buildQuote } = HelloMayaPricing;
@@ -129,11 +129,76 @@ const kidsExact = quoteDesign("pkg-kids-4", { "table-kids": 1, "chair-kids": 4 }
 assert.strictEqual(kidsExact.total, 95);
 assert.strictEqual(kidsExact.belowMinimum, true);
 
+/* Table cloth deposit is AED 50 per cloth, including kids' covers,
+   and stays out of the rental total. */
+assert.strictEqual(TABLE_CLOTH.perCloth, 50);
+assert.strictEqual(TABLE_CLOTH.effective, "21 November 2026");
+assert.ok(TABLE_CLOTH.summary.includes("AED 50 per table cloth"));
+assert.ok(TABLE_CLOTH.summary.includes("kids' table covers"));
+assert.ok(TABLE_CLOTH.separate.includes("separately from the rental total"));
+assert.ok(TABLE_CLOTH.separate.includes("confirmation payment"));
+assert.ok(TABLE_CLOTH.separate.includes("refunded in full"));
+assert.ok(TABLE_CLOTH.acceptance.includes("PDF quotation"));
+const depositPoint = POLICY.points.find(p => p.title === "Table cloth deposit");
+assert.ok(depositPoint);
+assert.ok(depositPoint.body.includes(TABLE_CLOTH.public));
+assert.ok(FAQ.some(item => item.q === "Is there a deposit on the table cloth?" && item.a.includes(TABLE_CLOTH.terms)));
+
+const essentialsCloth = quoteDesign("pkg1", {}, "local", false);
+assert.strictEqual(essentialsCloth.total, 349);
+assert.strictEqual(essentialsCloth.cloths, 2);
+assert.strictEqual(essentialsCloth.clothDeposit, 100);
+assert.strictEqual(essentialsCloth.rental + essentialsCloth.delivery, essentialsCloth.total);
+
+const photoCloth = quoteDesign("pkg-photo", { "wall-white": 1, "table-adult": 1 }, "local", false);
+assert.strictEqual(photoCloth.total, 749);
+assert.strictEqual(photoCloth.cloths, 1);
+assert.strictEqual(photoCloth.clothDeposit, 50);
+
+const kidsCloth = quoteDesign("pkg-kids-8", {}, "local", false);
+assert.strictEqual(kidsCloth.total, 190);
+assert.strictEqual(kidsCloth.cloths, 2);
+assert.strictEqual(kidsCloth.clothDeposit, 100);
+assert.strictEqual(kidsExact.cloths, 1);
+assert.strictEqual(kidsExact.clothDeposit, 50);
+
+const mixedCloth = buildQuote(catalog, {
+  packageId: "pkg1",
+  counts: { "table-adult": 1, "table-kids": 1 },
+  countMode: "extras",
+  location: "local",
+});
+assert.strictEqual(mixedCloth.cloths, 4);
+assert.strictEqual(mixedCloth.clothDeposit, 200);
+assert.strictEqual(mixedCloth.total, 349 + 75 + 55);
+assert.notStrictEqual(mixedCloth.total, mixedCloth.rental + mixedCloth.delivery + mixedCloth.clothDeposit);
+
+const designExtraCloth = quoteDesign("pkg1", { "table-adult": 3, "chair-adult": 16 }, "local", false);
+assert.strictEqual(designExtraCloth.cloths, 3);
+assert.strictEqual(designExtraCloth.clothDeposit, 150);
+assert.strictEqual(designExtraCloth.total, 349 + 75);
+
+const alaKids = buildQuote(catalog, {
+  packageId: null,
+  counts: { "table-kids": 2, "chair-kids": 3 },
+  countMode: "extras",
+  location: "local",
+});
+assert.strictEqual(alaKids.cloths, 2);
+assert.strictEqual(alaKids.clothDeposit, 100);
+assert.strictEqual(alaKids.total, 55 * 2 + 10 * 3);
+
+const wallOnly = quoteDesign(null, { "wall-white": 1 }, "local", false);
+assert.strictEqual(wallOnly.cloths, 0);
+assert.strictEqual(wallOnly.clothDeposit, 0);
+assert.strictEqual(wallOnly.total, 675);
+
 const page = fs.readFileSync("index.html", "utf8");
 const main = fs.readFileSync("js/main.js", "utf8");
 const data = fs.readFileSync("js/data.js", "utf8");
 const built = fs.readFileSync("build.js", "utf8");
-const sources = page + main + data + built;
+const render = fs.readFileSync("js/render.js", "utf8");
+const sources = page + main + data + built + render;
 assert.ok(page.includes("packages--seating"));
 assert.ok(page.includes("A flower wall can be added to a seating order for AED 395 until 14 January 2027."));
 assert.ok(data.includes("There is a minimum order of AED 350 for delivery in Damac Hills 2"));
@@ -150,8 +215,19 @@ assert.ok(!/\b1199\b/.test(data));
 assert.ok(!/\b729\b/.test(data));
 assert.ok(!/Essentials with Wall|Styled with Wall|The Grand|Little Backdrop/.test(page));
 assert.ok(CONFIRMATION.cancel.includes("confirmation payment is refunded in full"));
+assert.ok(CONFIRMATION.quotation.includes("PDF quotation"));
+assert.ok(page.includes("AED 50 per table cloth"));
+assert.ok(page.includes("kids' table covers"));
+assert.ok(page.includes(TABLE_CLOTH.acceptance));
+assert.ok(page.includes("data-cloth-deposit"));
+assert.ok(main.includes("quote.clothDeposit"));
+assert.ok(main.includes("separate from the rental total"));
+assert.ok(render.includes("package__deposit"));
 assert.ok(!/—/.test(BUSINESS.wallOffer + BUSINESS.deliveryRule + BUSINESS.minimumOrder));
-assert.ok(!/\bVAT\b/.test(page + main + data));
-assert.ok(!/Licensed/i.test(page + main + data));
+const copy = page + main + data + render;
+assert.ok(!/\bVAT\b/.test(copy));
+assert.ok(!/Licensed/i.test(copy));
+assert.ok(!/\bNathan\b/.test(copy));
+assert.ok(!/\bAnne\b/.test(copy));
 
 console.log("pricing tests passed");

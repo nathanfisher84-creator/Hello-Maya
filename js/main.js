@@ -20,6 +20,9 @@
   document.querySelectorAll("[data-response-copy]").forEach(el => {
     el.textContent = BUSINESS.responseNote;
   });
+  document.querySelectorAll("[data-cloth-deposit]").forEach(el => {
+    el.textContent = TABLE_CLOTH.public;
+  });
   document.querySelectorAll('a[href^="https://wa.me/"]').forEach(link => {
     const extra = link.search || "";
     link.href = `https://wa.me/${BUSINESS.whatsapp}${extra}`;
@@ -146,7 +149,7 @@
         <label class="bk-pkg" data-pkg="${p.id}">
           <input type="radio" name="bkPkg" value="${p.id}">
           <div><div class="bk-pkg__name">${p.name}</div>
-               <div class="bk-pkg__detail">${p.summary}</div></div>
+               <div class="bk-pkg__detail">${p.summary}${packageClothBit(p)}</div></div>
           <span class="bk-pkg__price">${AED(p.price)}</span>
         </label>`).join("")}
     </div>
@@ -169,6 +172,7 @@
             <div class="bk-row__price">${i.unit === "wall" ? BUSINESS.wallOffer : `${AED(i.price)} / ${i.unit}`}</div>
             ${i.detail ? `<div class="bk-row__note">${i.detail}</div>` : ""}
             ${i.spaceNote ? `<div class="bk-row__note">${i.spaceNote}</div>` : ""}
+            ${i.unit === "table" ? `<div class="bk-row__note">Refundable cloth deposit ${AED(TABLE_CLOTH.perCloth)}, shown separately.</div>` : ""}
           </div>
           <div class="bk-qty">
             <button type="button" data-dec="${i.id}" aria-label="Less ${i.name}">−</button>
@@ -177,6 +181,16 @@
           </div>
         </div>`).join("")}
     </div>`;
+
+  function packageClothBit(p) {
+    const count = ((p.includes && p.includes["table-adult"]) || 0) + ((p.includes && p.includes["table-kids"]) || 0);
+    if (!count) return "";
+    return ` · ${AED(count * TABLE_CLOTH.perCloth)} refundable cloth deposit`;
+  }
+  function clothPhrase(count) {
+    if (count === 1) return `1 table cloth at ${AED(TABLE_CLOTH.perCloth)}`;
+    return `${count} table cloths at ${AED(TABLE_CLOTH.perCloth)} each`;
+  }
 
   function currentPackage() {
     return PACKAGES.find(p => p.id === state.packageId) || null;
@@ -447,6 +461,10 @@
     const minimumNote = quote.belowMinimum
       ? `<p class="booking__minimum">${BUSINESS.minimumOrder} This selection is ${AED(quote.rental)} before delivery, under the ${AED(quote.minimum)} minimum for ${quote.zone.name}. You can still send the enquiry.</p>`
       : "";
+    const depositBlock = quote.cloths
+      ? `<div class="deposit"><span>Refundable table cloth deposit</span><span>${AED(quote.clothDeposit)}</span></div>
+         <p class="booking__deposit-note">${clothPhrase(quote.cloths)}. Not included in the estimated total.</p>`
+      : `<p class="booking__deposit-note">No table cloth on this selection, so there is no cloth deposit.</p>`;
     summaryBox.innerHTML = `
       <ul>
         ${quote.lines.map(line => `
@@ -457,6 +475,7 @@
         <li><span>Delivery and collection, ${deliveryWhere}</span><span>${deliveryText}</span></li>
       </ul>
       <div class="total"><span>Estimated total</span><span>${AED(quote.total)}</span></div>
+      ${depositBlock}
       ${minimumNote}`;
   }
   renderSummary();
@@ -509,6 +528,9 @@
       ...quote.lines.map(line => `• ${line.label} — ${line.amount ? AED(line.amount) : "Included"}`),
       `• Delivery and collection: ${quote.delivery ? AED(quote.delivery) : "Free"} (${quote.zone ? quote.zone.name : "Dubai"})`,
       `Estimated total: ${AED(quote.total)}`,
+      quote.cloths
+        ? `Refundable table cloth deposit: ${AED(quote.clothDeposit)} (${clothPhrase(quote.cloths)}, separate from the rental total)`
+        : "Refundable table cloth deposit: AED 0 (no table cloth on this selection)",
       quote.belowMinimum ? `${BUSINESS.minimumOrder} This selection is ${AED(quote.rental)} before delivery, under the ${AED(quote.minimum)} minimum for ${quote.zone.name}.` : null,
       ``,
       `Date: ${dateStr}`,
@@ -523,7 +545,7 @@
       `Phone: ${$("#bkPhone").value}`,
       $("#bkNotes").value ? `Notes: ${$("#bkNotes").value}` : null,
       ``,
-      `Next step I expect: a confirmed quote, then the confirmation payment. ${CONFIRMATION.half} ${CONFIRMATION.full} ${CONFIRMATION.weekend} ${CONFIRMATION.held}`,
+      `Next step I expect: ${CONFIRMATION.quotation} ${TABLE_CLOTH.acceptance} ${CONFIRMATION.half} ${CONFIRMATION.full} ${CONFIRMATION.weekend} ${CONFIRMATION.held}`,
     ].filter(line => line !== null).join("\n");
 
     window.open(`https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent(msg)}`, "_blank");

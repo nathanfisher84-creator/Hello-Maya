@@ -261,12 +261,26 @@ const TABLEWARE_NOTE = "Tableware is AED 25 a guest for the 16 chairs in this co
 /* How a date is confirmed. A wall on its own stays AED 675.
    addonPrice applies when the order includes chairs or tables. */
 const CONFIRMATION = {
+  quotation: "We reply with a PDF quotation that confirms the date, the price, and any extras.",
   half: "50% deposit to confirm if the event is more than 7 days away and the total is over AED 500. The balance is due on or before delivery.",
   full: "Full payment to confirm if the event is 7 days away or less, or the total is AED 500 or under.",
   weekend: "Friday, Saturday and Sunday dates are not held for more than 24 hours without that confirmation payment.",
   held: "The date is held once we receive the amount due to confirm.",
   cancel: "Cancel 7 or more days before the event and the confirmation payment is refunded in full. Cancel within 7 days and 50% of the confirmed quote is retained (if you paid in full, the other 50% is refunded). Cancel within 48 hours of the event, or on the day, and the full confirmed quote is payable if we cannot rebook the same pieces.",
 };
+
+/* Refundable table cloth deposit, effective 21 November 2026.
+   One cloth per adult or children's table. It stays out of the rental total. */
+const TABLE_CLOTH = {
+  perCloth: 50,
+  effective: "21 November 2026",
+  summary: "From 21 November 2026, every new order includes a refundable table cloth deposit of AED 50 per table cloth, including kids' table covers.",
+  separate: "It is shown separately from the rental total, paid with the confirmation payment, and refunded in full when the table cloths come back undamaged.",
+  acceptance: "Orders are accepted only against a PDF quotation and with the table cloth deposit.",
+};
+TABLE_CLOTH.rule = `${TABLE_CLOTH.summary} ${TABLE_CLOTH.separate}`;
+TABLE_CLOTH.public = `${TABLE_CLOTH.rule} ${TABLE_CLOTH.acceptance}`;
+TABLE_CLOTH.terms = `${TABLE_CLOTH.public} The deposit is separate from the confirmed quote. If a cloth is damaged or missing, it is not refunded in full, and the damage terms apply.`;
 
 const PACKAGES = [
   {
@@ -428,7 +442,7 @@ const PACKAGES = [
   },
 ];
 
-/* Site policy Nathan can edit. Working defaults for a small Dubai rental,
+/* Rental terms. Working defaults for a small Dubai rental,
    not legal advice — have them checked before relying on them.
    Shown before an enquiry is sent. */
 const POLICY = {
@@ -436,11 +450,15 @@ const POLICY = {
   points: [
     {
       title: "How a date is held",
-      body: `Checking availability is an enquiry. It does not reserve the date. ${CONFIRMATION.held} ${CONFIRMATION.weekend}`,
+      body: `Checking availability is an enquiry. It does not reserve the date. ${CONFIRMATION.quotation} ${CONFIRMATION.held} ${CONFIRMATION.weekend}`,
     },
     {
       title: "Confirmation payment",
-      body: `${CONFIRMATION.half} ${CONFIRMATION.full}`,
+      body: `${CONFIRMATION.half} ${CONFIRMATION.full} The confirmation payment includes the refundable table cloth deposit.`,
+    },
+    {
+      title: "Table cloth deposit",
+      body: TABLE_CLOTH.terms,
     },
     {
       title: "Cancellation",
@@ -460,7 +478,7 @@ const POLICY = {
     },
     {
       title: "Prices",
-      body: "The estimate in the enquiry form is not the final invoice.",
+      body: `The estimate in the enquiry form is not the final invoice. ${TABLE_CLOTH.acceptance}`,
     },
   ],
 };
@@ -487,7 +505,11 @@ const FAQ = (() => {
     },
     {
       q: "How much is Chiavari chair and table rental?",
-      a: `Adult white Chiavari chairs with a cushioned seat are ${aed(price("chair-adult"))} each. Children's Chiavari chairs are ${aed(price("chair-kids"))} each and have no cushion. Adult rectangle tables with a white cover are ${aed(price("table-adult"))} each. Children's tables are ${aed(price("table-kids"))} each.`,
+      a: `Adult white Chiavari chairs with a cushioned seat are ${aed(price("chair-adult"))} each. Children's Chiavari chairs are ${aed(price("chair-kids"))} each and have no cushion. Adult rectangle tables with a white cover are ${aed(price("table-adult"))} each. Children's tables are ${aed(price("table-kids"))} each. A refundable deposit of AED ${TABLE_CLOTH.perCloth} per table cloth, including kids' table covers, is charged separately from the rental price.`,
+    },
+    {
+      q: "Is there a deposit on the table cloth?",
+      a: TABLE_CLOTH.terms,
     },
     {
       q: "What party packages do you offer?",
@@ -504,11 +526,11 @@ const FAQ = (() => {
     },
     {
       q: "How do I book and hold a date?",
-      a: `Send an enquiry through the availability form on this page. It opens WhatsApp with your selection. We reply with a confirmed quote. ${CONFIRMATION.half} ${CONFIRMATION.full} ${CONFIRMATION.weekend} ${CONFIRMATION.held}`,
+      a: `Send an enquiry through the availability form on this page. It opens WhatsApp with your selection. ${CONFIRMATION.quotation} ${TABLE_CLOTH.public} ${CONFIRMATION.half} ${CONFIRMATION.full} ${CONFIRMATION.weekend} ${CONFIRMATION.held}`,
     },
     {
       q: "Do you rent for children's parties?",
-      a: `Yes. We have child-sized Chiavari chairs and lower tables. ${listJoin(kids.map(p => `${p.name} seats ${p.seats} for ${aed(p.price)}`))}. Tell us the children's ages and we'll confirm the fit.`,
+      a: `Yes. We have child-sized Chiavari chairs and lower tables. ${listJoin(kids.map(p => `${p.name} seats ${p.seats} for ${aed(p.price)}`))}. Tell us the children's ages and we'll confirm the fit. Kids' table covers are included in the refundable table cloth deposit of AED ${TABLE_CLOTH.perCloth} per cloth, charged separately.`,
     },
     {
       q: "Can I see how the setup will look before I book?",

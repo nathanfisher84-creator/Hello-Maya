@@ -137,6 +137,8 @@ button{font-family:inherit;cursor:pointer}
 .package__rule{font-size:.75rem;line-height:1.45;color:var(--ink-soft);text-align:center;margin:0 0 .7rem}
 .package__rule{margin-top:auto}
 .package--featured .package__rule{color:#d9cec3}
+.package__deposit{font-size:.75rem;line-height:1.45;color:var(--ink-soft);text-align:center;margin:0 0 .7rem}
+.package--featured .package__deposit{color:#d9cec3}
 .package .btn{padding:.85rem 1rem;font-size:.68rem;margin-top:auto}
 .children{margin-top:4.5rem;scroll-margin-top:5rem}
 .zones{max-width:760px;margin:1.4rem auto 0;display:flex;flex-direction:column;gap:.6rem}
@@ -228,6 +230,10 @@ form input:focus,form select:focus,form textarea:focus{outline:none;border-color
 .booking__summary ul{list-style:none;margin-bottom:.5rem}
 .booking__summary li{display:flex;justify-content:space-between;padding:.16rem 0;color:var(--ink-soft)}
 .booking__summary .total{display:flex;justify-content:space-between;font-weight:500;border-top:1px solid var(--gold);padding-top:.55rem;color:var(--ink);font-size:.98rem}
+.booking__summary .deposit{display:flex;justify-content:space-between;gap:.8rem;margin-top:.7rem;padding-top:.55rem;border-top:1px dashed var(--line);color:var(--ink);font-weight:500}
+.booking__summary .deposit span:last-child{white-space:nowrap}
+.booking__deposit-note{font-size:.78rem;line-height:1.45;color:var(--ink-soft);margin:.35rem 0 0}
+.booking__policy{font-size:.8rem;line-height:1.5;color:var(--ink-soft);margin:.15rem 0 .2rem}
 .booking__summary .empty{color:var(--ink-soft)}
 .booking__note{text-align:center;font-size:.75rem;color:var(--ink-soft);margin-top:.8rem;letter-spacing:.02em}
 

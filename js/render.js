@@ -7,6 +7,17 @@ var HelloMayaRender = (function () {
 
   const AED = n => `AED ${n.toLocaleString("en-US")}`;
 
+  function packageDepositLine(p) {
+    const adult = (p.includes && p.includes["table-adult"]) || 0;
+    const kids = (p.includes && p.includes["table-kids"]) || 0;
+    const count = adult + kids;
+    if (!count) return "";
+    const what = kids && !adult
+      ? (kids === 1 ? "the kids' table cover" : `${kids} kids' table covers`)
+      : `${count} ${count === 1 ? "table cloth" : "table cloths"}`;
+    return `<p class="package__deposit">${AED(count * TABLE_CLOTH.perCloth)} refundable deposit for ${what}, separate from this price.</p>`;
+  }
+
   function packageCard(p) {
     return `
     <article class="package ${p.featured ? "package--featured" : ""} ${p.children ? "package--kids" : ""}">
@@ -17,6 +28,7 @@ var HelloMayaRender = (function () {
       <ul>${p.items.map(i => `<li>${i}</li>`).join("")}</ul>
       ${p.notes && p.notes.length ? `<details class="package__notes"><summary>Details</summary>${p.notes.map(n => `<p>${n}</p>`).join("")}</details>` : ""}
       <p class="package__rule">${BUSINESS.deliveryShort}</p>
+      ${packageDepositLine(p)}
       <button class="btn btn--ghost" data-pick-pkg="${p.id}">Check availability</button>
     </article>`;
   }

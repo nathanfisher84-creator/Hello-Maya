@@ -8,8 +8,11 @@ table & chair rentals for birthdays, baby showers, brunches and kids' parties.
 - **Availability enquiry** — visitors pick a package and/or individual items,
   choose their event date, start time and rental duration, and send a
   pre-filled WhatsApp message (+971 58 525 6044) with an estimated total. The
-  message does not reserve the date: enquiry, then a confirmed quote, then the
+  message does not reserve the date: enquiry, then a PDF quotation, then the
   confirmation payment, then booking confirmation. No payment is taken on the site.
+  From 21 November 2026, a refundable table cloth deposit of AED 50 per cloth
+  (including kids' table covers) is shown separately and paid with that
+  confirmation payment.
 - **Event visualizer** — visitors upload a photo of their own space (garden,
   majlis, venue) and drag flower walls, tables and chairs into it: move,
   resize, rotate, flip, duplicate and layer items, then download the design as
@@ -38,7 +41,8 @@ Everything editable lives in **`js/data.js`**:
   `DELIVERY_ZONES` lists the communities. The minimum order is AED 350 in
   Damac Hills 2 and AED 500 elsewhere, before delivery.
 - `SPACE` — measured sizes in centimetres for the flower walls and tables.
-- `POLICY` — confirmation payment, cancellation, damage and rescheduling terms.
+- `POLICY` — confirmation payment, table cloth deposit, cancellation, damage and rescheduling terms.
+- `TABLE_CLOTH` — refundable AED 50 per table cloth, including kids' table covers, from 21 November 2026. Separate from the rental total, paid with the confirmation payment, and refunded when the cloths come back undamaged. Orders are accepted only against a PDF quotation and with this deposit.
 - Quote math lives in `js/pricing.js` (package inclusions are not charged
   again). `npm test` covers the Photo Corner wall and the AED 395 add-on.
 
