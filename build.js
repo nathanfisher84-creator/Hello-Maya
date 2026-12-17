@@ -28,9 +28,9 @@ const COPY = [
 /* ── load the same data the browser uses ── */
 const sandbox = {};
 vm.createContext(sandbox);
-const { BUSINESS, ITEMS, PACKAGES, POLICY, FAQ, INSTAGRAM_PHOTOS, SPACE, KIDS_AGE_NOTE, CONFIRMATION, DELIVERY_ZONES, TABLEWARE_PER_GUEST, livePackages, R } = vm.runInContext(
+const { BUSINESS, ITEMS, PACKAGES, POLICY, FAQ, INSTAGRAM_PHOTOS, SPACE, KIDS_AGE_NOTE, CONFIRMATION, TABLE_CLOTH, DELIVERY_ZONES, TABLEWARE_PER_GUEST, livePackages, R } = vm.runInContext(
   ["js/data.js", "js/render.js"].map(f => fs.readFileSync(f, "utf8")).join("\n;\n") +
-    "\n;({ BUSINESS, ITEMS, PACKAGES, POLICY, FAQ, INSTAGRAM_PHOTOS, SPACE, KIDS_AGE_NOTE, CONFIRMATION, DELIVERY_ZONES, TABLEWARE_PER_GUEST, livePackages, R: HelloMayaRender })",
+    "\n;({ BUSINESS, ITEMS, PACKAGES, POLICY, FAQ, INSTAGRAM_PHOTOS, SPACE, KIDS_AGE_NOTE, CONFIRMATION, TABLE_CLOTH, DELIVERY_ZONES, TABLEWARE_PER_GUEST, livePackages, R: HelloMayaRender })",
   sandbox
 );
 const SITE = BUSINESS.site;
@@ -55,6 +55,7 @@ function prerender(html) {
   html = fillAttr(html, "data-minimum-copy", BUSINESS.minimumOrder);
   html = fillAttr(html, "data-rental-copy", BUSINESS.rentalNote);
   html = fillAttr(html, "data-response-copy", BUSINESS.responseNote);
+  html = fillAttr(html, "data-cloth-deposit", TABLE_CLOTH.public);
   html = fillId(html, "heroFromPrice", R.AED(R.adultFrom()));
   html = fillId(html, "wallSpace", SPACE.flowerWall);
   html = fillId(html, "packagesGrid", livePackages().filter(p => !p.children).map(R.packageCard).join(""));
@@ -390,7 +391,7 @@ function rentalPages() {
   const gathering = pkgById("pkg-kids-4");
   const celebration = pkgById("pkg-kids-8");
   const seating = [essentials, styled, signature];
-  const book = `Check availability on this site. The form opens WhatsApp with your enquiry. We reply with a confirmed quote. ${CONFIRMATION.half} ${CONFIRMATION.full} ${CONFIRMATION.weekend} ${CONFIRMATION.held}`;
+  const book = `Check availability on this site. The form opens WhatsApp with your enquiry. ${CONFIRMATION.quotation} ${TABLE_CLOTH.public} ${CONFIRMATION.half} ${CONFIRMATION.full} ${CONFIRMATION.weekend} ${CONFIRMATION.held}`;
 
   const flowerFaqs = [
     {
@@ -441,11 +442,11 @@ function rentalPages() {
   const tableFaqs = [
     {
       q: "What size is the adult table?",
-      a: `${SPACE.tableAdult} The price is ${R.AED(adultTable.price)} each.`,
+      a: `${SPACE.tableAdult} The rental is ${R.AED(adultTable.price)} each. A refundable table cloth deposit of AED ${TABLE_CLOTH.perCloth} is charged separately.`,
     },
     {
       q: "What size is the children's table?",
-      a: `${SPACE.tableKids} The price is ${R.AED(kidsTable.price)} each.`,
+      a: `${SPACE.tableKids} The rental is ${R.AED(kidsTable.price)} each. Kids' table covers are included in the refundable deposit of AED ${TABLE_CLOTH.perCloth} per cloth, charged separately.`,
     },
     {
       q: "Which packages include tables?",
@@ -456,6 +457,10 @@ function rentalPages() {
       a: `${signature.name} (${R.AED(signature.price)}) includes dinner and dessert plates, cutlery, wine cups, and napkins with rings, for 16 chairs. Tableware is AED ${TABLEWARE_PER_GUEST} a guest. ${essentials.name} is chairs and covered tables only.`,
     },
     {
+      q: "Is there a deposit on the table cloth?",
+      a: TABLE_CLOTH.terms,
+    },
+    {
       q: "How do I book tables?",
       a: book + " " + BUSINESS.deliveryRule,
     },
@@ -464,7 +469,7 @@ function rentalPages() {
   const kidsFaqs = [
     {
       q: "How much is a kids' party rental?",
-      a: `${gathering.name} is ${R.AED(gathering.price)} for ${gathering.summary}. ${celebration.name} is ${R.AED(celebration.price)} for ${celebration.summary}. Little Gathering and Little Celebration are kids' chairs and tables at their standard rates, with no bundle mark-up.`,
+      a: `${gathering.name} is ${R.AED(gathering.price)} for ${gathering.summary}. ${celebration.name} is ${R.AED(celebration.price)} for ${celebration.summary}. Little Gathering and Little Celebration are kids' chairs and tables at their standard rates, with no bundle mark-up. Kids' table covers carry a refundable deposit of AED ${TABLE_CLOTH.perCloth} per cloth, shown separately from these prices.`,
     },
     {
       q: "Do the children's chairs have cushions?",
@@ -481,6 +486,10 @@ function rentalPages() {
     {
       q: "Do you deliver for kids' parties?",
       a: BUSINESS.deliveryRule + " " + BUSINESS.rentalNote,
+    },
+    {
+      q: "Is there a deposit on kids' table covers?",
+      a: `Yes. Kids' table covers are included. ${TABLE_CLOTH.terms}`,
     },
   ];
 
@@ -515,7 +524,7 @@ function rentalPages() {
         ])}
         <div class="prose">
           <p>${BUSINESS.wallOffer} ${blush.detail} ${white.detail}</p>
-          <p>${photo.name} is ${R.AED(photo.price)}. ${photo.summary}.</p>
+          <p>${photo.name} is ${R.AED(photo.price)}. ${photo.summary}. The covered table carries a refundable table cloth deposit of AED ${TABLE_CLOTH.perCloth}, separate from this price.</p>
           <p>${BUSINESS.deliveryRule}</p>
           <p>${BUSINESS.rentalNote}</p>
           <p>People book a wall for birthdays, engagements, baby showers, bridal showers, christenings, cake tables, photo corners and corporate events.</p>
@@ -555,6 +564,7 @@ function rentalPages() {
           <p>${adultChair.detail} The price is ${R.AED(adultChair.price)} per chair.</p>
           <p>Children's Chiavari chairs are a smaller size. They have no cushion. The price is ${R.AED(kidsChair.price)} per chair. Sets for children are on the <a href="/kids-party-rentals/">kids' party rentals</a> page.</p>
           <p>${seating.map(p => `${p.name} is ${R.AED(p.price)}. ${p.summary}.`).join(" ")} ${photo.name} is ${R.AED(photo.price)}. ${photo.summary}. It has no chairs.</p>
+          <p>Seating collections include covered tables. Those prices do not include the refundable table cloth deposit of AED ${TABLE_CLOTH.perCloth} per cloth.</p>
           <p>${BUSINESS.deliveryRule}</p>
           <p>Add a <a href="/flower-walls/">flower wall</a> or <a href="/tables/">tables</a>, or <a href="/#book">check availability</a>. More packages are on the <a href="/">home page</a>.</p>
         </div>
@@ -583,10 +593,12 @@ function rentalPages() {
           ["Children's table", `${SPACE.tableKids} ${R.AED(kidsTable.price)} each.`],
           ["Collections", "The 16-chair collections use two adult tables."],
           ["Tableware", `${signature.name} adds plates, cutlery, wine cups and napkins with rings. Tableware is AED ${TABLEWARE_PER_GUEST} a guest.`],
+          ["Cloth deposit", `AED ${TABLE_CLOTH.perCloth} per table cloth, including kids' table covers. Refundable, and separate from the rental price.`],
         ])}
         <div class="prose">
           <p>${SPACE.tableAdult} It is ${R.AED(adultTable.price)} per table.</p>
           <p>${SPACE.tableKids} It is ${R.AED(kidsTable.price)} per table. Children's sets are on the <a href="/kids-party-rentals/">kids' party rentals</a> page.</p>
+          <p>${TABLE_CLOTH.public}</p>
           <p>${styled.name} is ${R.AED(styled.price)} and adds table décor: runners, florals and finishing touches. ${signature.name} is ${R.AED(signature.price)} and adds place settings for 16 chairs. Tableware is AED ${TABLEWARE_PER_GUEST} a guest. ${photo.name} is ${R.AED(photo.price)}: one flower wall and one covered cake or photo table, with no chairs, décor or place settings.</p>
           <p>${BUSINESS.deliveryRule}</p>
           <p>${BUSINESS.rentalNote}</p>
@@ -625,11 +637,13 @@ function rentalPages() {
           [celebration.name, `${R.AED(celebration.price)}. ${celebration.summary}.`],
           ["Children's chair", `${R.AED(kidsChair.price)} each. ${kidsChair.detail}`],
           ["Children's table", `${SPACE.tableKids} ${R.AED(kidsTable.price)} each.`],
+          ["Cloth deposit", `Kids' table covers are included: AED ${TABLE_CLOTH.perCloth} per cloth, refundable and separate from the price.`],
         ])}
         <div class="prose">
           <p>Little Gathering and Little Celebration are kids' chairs and tables at their standard rates, with no bundle mark-up. ${gathering.name} is ${gathering.items.map(strip).join(", ")}. ${celebration.name} is ${celebration.items.map(strip).join(", ")}.</p>
           <p>${kidsChair.detail} Adult chairs, with a cushioned seat, are on the <a href="/chiavari-chairs/">Chiavari chairs</a> page.</p>
           <p>${KIDS_AGE_NOTE}</p>
+          <p>Kids' table covers are included in the table cloth deposit. ${TABLE_CLOTH.public}</p>
           <p>${BUSINESS.deliveryRule}</p>
           <p>${BUSINESS.rentalNote}</p>
           <p>Add a <a href="/flower-walls/">flower wall</a> or adult <a href="/tables/">tables</a> if the grown-ups need a seat too. Then <a href="/#book">check availability</a>, or start from <a href="/">home</a>.</p>
@@ -768,7 +782,13 @@ ${url.images.map(src => `    <image:image><image:loc>${abs(src)}</image:loc></im
 }
 
 function llms(pages) {
-  const pkgLine = p => `- ${p.name}: ${R.AED(p.price)} per event. ${p.items.map(i => strip(i).replace(/\.$/, "")).join("; ")}.`;
+  const pkgLine = p => {
+    const cloths = ((p.includes && p.includes["table-adult"]) || 0) + ((p.includes && p.includes["table-kids"]) || 0);
+    const deposit = cloths
+      ? ` Refundable table cloth deposit ${R.AED(cloths * TABLE_CLOTH.perCloth)} for ${cloths} ${cloths === 1 ? "table cloth" : "table cloths"}, separate from this price.`
+      : "";
+    return `- ${p.name}: ${R.AED(p.price)} per event. ${p.items.map(i => strip(i).replace(/\.$/, "")).join("; ")}.${deposit}`;
+  };
   return `# ${BUSINESS.name}
 
 > ${BUSINESS.name} rents flower wall backdrops, white Chiavari chairs and dressed tables for parties and events in Dubai, UAE, with delivery, setup and collection included. Enquiries and bookings are by WhatsApp.
@@ -818,13 +838,22 @@ ${DELIVERY_ZONES.map(zone => `- ${zone.name}: AED ${zone.fee}. ${zone.covers} ${
 
 ## Individual pieces
 
-${ITEMS.filter(i => i.unit !== "wall").map(i => `- ${i.name}: ${R.AED(i.price)} per ${i.unit}.${i.detail ? " " + i.detail : ""}${i.spaceNote ? " " + i.spaceNote : ""}`).join("\n")}
+${ITEMS.filter(i => i.unit !== "wall").map(i => {
+  const cloth = i.unit === "table"
+    ? ` Refundable table cloth deposit of AED ${TABLE_CLOTH.perCloth}, separate from this price.`
+    : "";
+  return `- ${i.name}: ${R.AED(i.price)} per ${i.unit}.${cloth}${i.detail ? " " + i.detail : ""}${i.spaceNote ? " " + i.spaceNote : ""}`;
+}).join("\n")}
+
+## Table cloth deposit
+
+${TABLE_CLOTH.terms}
 
 ## How booking works
 
 1. Send an enquiry from the availability form (${SITE}#book). It opens WhatsApp.
-2. ${BUSINESS.name} replies with a confirmed quote. ${BUSINESS.responseNote}
-3. ${CONFIRMATION.half} ${CONFIRMATION.full}
+2. ${CONFIRMATION.quotation} ${TABLE_CLOTH.acceptance} ${BUSINESS.responseNote}
+3. ${CONFIRMATION.half} ${CONFIRMATION.full} ${TABLE_CLOTH.rule}
 4. ${CONFIRMATION.held} ${CONFIRMATION.weekend} Booking confirmation follows once that payment arrives.
 
 ## FAQ
@@ -855,6 +884,12 @@ function assertPage(html, page) {
   assertJson(html, page.path, page.faqs);
   assertKidsLanguage(html, page.path);
   if (/Licensed/i.test(html)) throw new Error(page.path + " must not say Licensed");
+  if (/\bVAT\b/.test(html)) throw new Error(page.path + " must not mention VAT");
+  if (/\bNathan\b|\bAnne\b/.test(html)) throw new Error(page.path + " must not name staff");
+  if (!html.includes("AED 50 per table cloth") && !html.includes(`AED ${TABLE_CLOTH.perCloth} per table cloth`) && !html.includes(`AED ${TABLE_CLOTH.perCloth} per cloth`)) {
+    throw new Error(page.path + " missing table cloth deposit");
+  }
+  if (!html.includes(TABLE_CLOTH.acceptance)) throw new Error(page.path + " missing PDF quotation requirement");
 }
 
 function assertJson(html, label, faqs) {
@@ -1000,6 +1035,11 @@ function assertHome(html) {
   if (/aggregateRating|"@type"\s*:\s*"Review"|Licensed/i.test(html)) {
     throw new Error("Homepage must not add review schema or say Licensed");
   }
+  if (/\bVAT\b/.test(html)) throw new Error("Homepage must not mention VAT");
+  if (/\bNathan\b|\bAnne\b/.test(html)) throw new Error("Homepage must not name staff");
+  if (!html.includes("21 November 2026")) throw new Error("Homepage missing cloth deposit effective date");
+  if (!html.includes(TABLE_CLOTH.acceptance)) throw new Error("Homepage missing PDF quotation requirement");
+  if (!html.includes("AED 50 per table cloth")) throw new Error("Homepage missing table cloth deposit");
   for (const href of ["/flower-walls/", "/chiavari-chairs/", "/tables/", "/kids-party-rentals/"]) {
     if (!html.includes(`href="${href}"`)) throw new Error("Homepage missing link " + href);
   }
@@ -1050,6 +1090,9 @@ for (const loc of [SITE, ...pages.map(page => abs(page.path))]) {
 }
 fs.writeFileSync(path.join(OUT, "robots.txt"), robotsTxt);
 fs.writeFileSync(path.join(OUT, "sitemap.xml"), sitemapXml);
-fs.writeFileSync(path.join(OUT, "llms.txt"), llms(pages));
+const llmsTxt = llms(pages);
+if (!llmsTxt.includes(TABLE_CLOTH.terms)) throw new Error("llms.txt missing table cloth deposit");
+if (!llmsTxt.includes(TABLE_CLOTH.acceptance)) throw new Error("llms.txt missing PDF quotation requirement");
+fs.writeFileSync(path.join(OUT, "llms.txt"), llmsTxt);
 console.log("Built to", OUT);
 console.log(pages.map(page => abs(page.path)).join("\n"));

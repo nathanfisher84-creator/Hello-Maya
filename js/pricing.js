@@ -3,7 +3,9 @@
    A flower wall inside a package is not billed again. A further wall is an
    add-on only after the customer confirms. addonPrice applies when the order
    includes chairs or tables, including a second wall. A wall with no chairs
-   or tables stays at the catalogue price. */
+   or tables stays at the catalogue price.
+   Each adult or children's table counts as one table cloth. The refundable
+   cloth deposit is returned on its own and is not added to the rental total. */
 (function (root) {
   "use strict";
 
@@ -33,6 +35,24 @@
   function wallUnitPrice(item, seatingOrder) {
     if (isWallItem(item) && seatingOrder && item.addonPrice) return item.addonPrice;
     return item.price;
+  }
+
+  /* One cloth per rented table. Package tables and extra tables both count.
+     In extras mode, counts are add-ons on top of the package. */
+  function tableClothCount(pkg, counts) {
+    const includes = (pkg && pkg.includes) || {};
+    const extra = counts || {};
+    return ["table-adult", "table-kids"].reduce((sum, id) => {
+      return sum + (Number(includes[id]) || 0) + (Number(extra[id]) || 0);
+    }, 0);
+  }
+
+  function clothDepositFor(pkg, counts) {
+    if (typeof TABLE_CLOTH === "undefined" || !TABLE_CLOTH || !TABLE_CLOTH.perCloth) {
+      throw new Error("Table cloth deposit is not configured");
+    }
+    const cloths = tableClothCount(pkg, counts);
+    return { cloths, clothDeposit: cloths * TABLE_CLOTH.perCloth };
   }
 
   function zoneFor(catalog, location) {
@@ -182,6 +202,7 @@
     const delivery = zone ? zone.fee : 0;
     const rental = lines.reduce((sum, line) => sum + line.amount, 0);
     const minimum = zone ? zone.minimum : 0;
+    const cloth = clothDepositFor(pkg, selection.counts);
     return {
       lines,
       delivery,
@@ -190,12 +211,14 @@
       belowMinimum: !!(zone && rental < minimum),
       zone,
       total: rental + delivery,
+      cloths: cloth.cloths,
+      clothDeposit: cloth.clothDeposit,
       unconfirmedWalls: [],
       capped: [],
     };
   }
 
-  const api = { buildQuote, designToExtras, isWallItem, wallCredit, wallUnitPrice, orderHasSeating };
+  const api = { buildQuote, designToExtras, isWallItem, wallCredit, wallUnitPrice, orderHasSeating, tableClothCount };
   root.HelloMayaPricing = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
