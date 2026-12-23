@@ -1,7 +1,7 @@
 # Hello Maya Events — Website
 
 A modern single-page website for **Hello Maya Events** (Dubai) — flower wall,
-table & chair rentals for birthdays, baby showers, brunches and kids' parties.
+table, chair and cake stand rentals for birthdays, baby showers, brunches and kids' parties.
 
 ## Features
 
@@ -14,7 +14,7 @@ table & chair rentals for birthdays, baby showers, brunches and kids' parties.
   (including kids' table covers) is shown separately and paid with that
   confirmation payment.
 - **Event visualizer** — visitors upload a photo of their own space (garden,
-  majlis, venue) and drag flower walls, tables and chairs into it: move,
+  majlis, venue) and drag flower walls, tables, chairs and cake stand plinths into it: move,
   resize, rotate, flip, duplicate and layer items, then download the design as
   an image or send the item counts straight into the booking form.
 - Packages, flower wall showcase, services, FAQ — all styled to the brand
@@ -35,14 +35,16 @@ Everything editable lives in **`js/data.js`**:
   added together. Signature tableware is AED 25 a guest.
 - `ITEMS`: à-la-carte items. A flower wall on its own is AED 675. Adding a
   flower wall to a seating order is AED 395 until 14 January 2027. Chair and
-  table unit prices are the rates the packages build on.
+  table unit prices are the rates the packages build on. Cake stand /
+  cylinder plinths are AED 50 each, in heights of 40 cm, 60 cm, 80 cm and
+  100 cm, each 40 cm diameter. They are not included in any collection.
 - `BUSINESS.deliveryRule`: the one delivery sentence used everywhere: free in
   Damac Hills 2, AED 150 nearby, AED 250 central Dubai, AED 250 far side.
   `DELIVERY_ZONES` lists the communities. The minimum order is AED 350 in
   Damac Hills 2 and AED 500 elsewhere, before delivery.
-- `SPACE` — measured sizes in centimetres for the flower walls and tables.
+- `SPACE` — measured sizes in centimetres for the flower walls, tables and cake stand plinths.
 - `POLICY` — confirmation payment, table cloth deposit, cancellation, damage and rescheduling terms.
-- `TABLE_CLOTH` — refundable AED 50 per table cloth, including kids' table covers, from 21 November 2026. Separate from the rental total, paid with the confirmation payment, and refunded when the cloths come back undamaged. Orders are accepted only against a PDF quotation and with this deposit.
+- `TABLE_CLOTH` — refundable AED 50 per table cloth, including kids' table covers, from 21 November 2026. Separate from the rental total, paid with the confirmation payment, and refunded when the cloths come back undamaged. Orders are accepted only against a PDF quotation and with this deposit. The deposit does not apply to cake stand plinths.
 - Quote math lives in `js/pricing.js` (package inclusions are not charged
   again). `npm test` covers the Photo Corner wall and the AED 395 add-on.
 
@@ -52,8 +54,8 @@ Everything editable lives in **`js/data.js`**:
 
 - pre-renders packages, prices, FAQ and terms into `index.html`, so crawlers
   that do not run JavaScript (most AI assistants) see the full page;
-- writes rental pages at `/flower-walls/`, `/chiavari-chairs/`, `/tables/`
-  and `/kids-party-rentals/`;
+- writes rental pages at `/flower-walls/`, `/chiavari-chairs/`, `/tables/`,
+  `/cake-stands/` and `/kids-party-rentals/`;
 - adds JSON-LD structured data (LocalBusiness, Product offers in AED, and a
   FAQPage on each page that matches the questions on that page);
 - generates `robots.txt` (all crawlers allowed), `sitemap.xml` (every page,

@@ -12,6 +12,7 @@
     { "source": "/flower-walls", "destination": "/flower-walls/", "permanent": true },
     { "source": "/chiavari-chairs", "destination": "/chiavari-chairs/", "permanent": true },
     { "source": "/tables", "destination": "/tables/", "permanent": true },
+    { "source": "/cake-stands", "destination": "/cake-stands/", "permanent": true },
     { "source": "/kids-party-rentals", "destination": "/kids-party-rentals/", "permanent": true }
   ],
   "headers": [

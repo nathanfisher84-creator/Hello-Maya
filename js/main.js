@@ -56,6 +56,8 @@
   /* ── flower wall space notes ── */
   const wallSpace = $("#wallSpace");
   if (wallSpace) wallSpace.textContent = SPACE.flowerWall;
+  const cakeStandSpace = $("#cakeStandSpace");
+  if (cakeStandSpace) cakeStandSpace.textContent = SPACE.cakeStand;
 
   /* ── rental terms (page + dialog share one source) and FAQ ── */
   $("#termsBody").innerHTML = R.termsMarkup();
@@ -173,6 +175,7 @@
             ${i.detail ? `<div class="bk-row__note">${i.detail}</div>` : ""}
             ${i.spaceNote ? `<div class="bk-row__note">${i.spaceNote}</div>` : ""}
             ${i.unit === "table" ? `<div class="bk-row__note">Refundable cloth deposit ${AED(TABLE_CLOTH.perCloth)}, shown separately.</div>` : ""}
+            ${i.id === "cake-stand" ? `<div class="bk-row__note">No table cloth deposit on plinths.</div>` : ""}
           </div>
           <div class="bk-qty">
             <button type="button" data-dec="${i.id}" aria-label="Less ${i.name}">−</button>

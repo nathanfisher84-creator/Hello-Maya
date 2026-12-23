@@ -165,6 +165,7 @@ const SPACE = {
   flowerWall: "Each wall is 240 cm wide and 240 cm high. It is freestanding and needs clear, level floor space.",
   tableAdult: "Adult rectangle table with a white cover, 180 x 75 cm and 75 cm high. The 16-chair collections use two.",
   tableKids: "Children's rectangle table with a cover, 122 x 60 cm, with height adjustable to 50, 60 or 70 cm.",
+  cakeStand: "Heights are 40 cm, 60 cm, 80 cm and 100 cm. Each plinth is 40 cm diameter.",
 };
 
 /* Individual à-la-carte items.
@@ -229,6 +230,16 @@ const ITEMS = [
     vizKey: "kidsChair",
     detail: "Child-sized white Chiavari chair, without a seat cushion.",
   },
+  {
+    id: "cake-stand",
+    name: "Cake stand / cylinder plinth",
+    price: 50,
+    unit: "plinth",
+    max: 20,
+    vizKey: "cakeStand",
+    spaceNote: SPACE.cakeStand,
+    detail: "White pleated cylinder plinth with a clear round top, for cakes, desserts and displays. Not included in any collection. Tell us the heights you need.",
+  },
 ];
 
 function priceFromIncludes(includes) {
@@ -274,7 +285,7 @@ const CONFIRMATION = {
 const TABLE_CLOTH = {
   perCloth: 50,
   effective: "21 November 2026",
-  summary: "From 21 November 2026, every new order includes a refundable table cloth deposit of AED 50 per table cloth, including kids' table covers.",
+  summary: "From 21 November 2026, every new order includes a refundable table cloth deposit of AED 50 per table cloth, including kids' table covers. The deposit does not apply to cake stand plinths.",
   separate: "It is shown separately from the rental total, paid with the confirmation payment, and refunded in full when the table cloths come back undamaged.",
   acceptance: "Orders are accepted only against a PDF quotation and with the table cloth deposit.",
 };
@@ -508,6 +519,10 @@ const FAQ = (() => {
       a: `Adult white Chiavari chairs with a cushioned seat are ${aed(price("chair-adult"))} each. Children's Chiavari chairs are ${aed(price("chair-kids"))} each and have no cushion. Adult rectangle tables with a white cover are ${aed(price("table-adult"))} each. Children's tables are ${aed(price("table-kids"))} each. A refundable deposit of AED ${TABLE_CLOTH.perCloth} per table cloth, including kids' table covers, is charged separately from the rental price.`,
     },
     {
+      q: "How much is a cake stand or cylinder plinth?",
+      a: `Cake stand cylinder plinths are ${aed(price("cake-stand"))} each. They are white pleated cylinders with clear round tops, for cakes, desserts and displays. Heights are 40 cm, 60 cm, 80 cm and 100 cm, and each is 40 cm diameter. They are not included in any collection. You can add them to a collection or book them on their own, subject to the minimum rental of AED 350 in Damac Hills 2 and AED 500 elsewhere, before delivery. The table cloth deposit does not apply to cake stand plinths.`,
+    },
+    {
       q: "Is there a deposit on the table cloth?",
       a: TABLE_CLOTH.terms,
     },
@@ -534,7 +549,7 @@ const FAQ = (() => {
     },
     {
       q: "Can I see how the setup will look before I book?",
-      a: "Yes. Upload a photo of your garden, majlis or venue to the event visualizer on this page and drag our flower walls, tables and chairs into it. You can save the image or send the pieces straight to the enquiry form.",
+      a: "Yes. Upload a photo of your garden, majlis or venue to the event visualizer on this page and drag our flower walls, tables, chairs and cake stand plinths into it. You can save the image or send the pieces straight to the enquiry form.",
     },
     {
       q: "What is your cancellation policy?",
@@ -552,4 +567,5 @@ const VIZ_STICKERS = [
   { key: "chair",     label: "Chiavari chair",  src: "assets/stickers/chair.svg", thumb: "assets/stickers/chair.svg", thumbWidth: 120, thumbHeight: 210, width: 0.10, itemId: "chair-adult" },
   { key: "kidsTable", label: "Kids' table",     src: "assets/stickers/table.svg", thumb: "assets/stickers/table.svg", thumbWidth: 340, thumbHeight: 210, width: 0.22, itemId: "table-kids" },
   { key: "kidsChair", label: "Kids' chair",     src: "assets/stickers/chair.svg", thumb: "assets/stickers/chair.svg", thumbWidth: 120, thumbHeight: 210, width: 0.075, itemId: "chair-kids" },
+  { key: "cakeStand", label: "Cake stand",      src: "assets/stickers/cake-stand.svg", thumb: "assets/stickers/cake-stand.svg", thumbWidth: 160, thumbHeight: 240, width: 0.12, itemId: "cake-stand" },
 ];

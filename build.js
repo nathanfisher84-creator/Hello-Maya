@@ -58,6 +58,7 @@ function prerender(html) {
   html = fillAttr(html, "data-cloth-deposit", TABLE_CLOTH.public);
   html = fillId(html, "heroFromPrice", R.AED(R.adultFrom()));
   html = fillId(html, "wallSpace", SPACE.flowerWall);
+  html = fillId(html, "cakeStandSpace", SPACE.cakeStand);
   html = fillId(html, "packagesGrid", livePackages().filter(p => !p.children).map(R.packageCard).join(""));
   html = fillId(html, "kidsGrid", livePackages().filter(p => p.children).map(R.packageCard).join(""));
   html = fillId(html, "deliveryZones", R.deliveryZonesMarkup());
@@ -156,6 +157,7 @@ const PRODUCT_PAGE = {
   "table-adult": "tables/",
   "chair-kids": "kids-party-rentals/",
   "table-kids": "kids-party-rentals/",
+  "cake-stand": "cake-stands/",
   "pkg-kids-4": "kids-party-rentals/",
   "pkg-kids-8": "kids-party-rentals/",
 };
@@ -166,6 +168,7 @@ const PRODUCT_IMAGE = {
   "table-adult": "assets/img/setup-blue-runner.webp",
   "chair-kids": "assets/img/setup-kids-pink.webp",
   "table-kids": "assets/img/setup-kids-pink.webp",
+  "cake-stand": "assets/img/cake-stands-empty.webp",
   "pkg-kids-4": "assets/img/setup-kids-pink.webp",
   "pkg-kids-8": "assets/img/setup-kids-safari.webp",
 };
@@ -194,7 +197,7 @@ function businessNode() {
     "@type": "LocalBusiness",
     "@id": SITE + "#business",
     name: BUSINESS.name,
-    description: "Flower wall, Chiavari chair and table rental with delivery, setup and collection for parties and events in Dubai.",
+    description: "Flower wall, Chiavari chair, table and cake stand rental with delivery, setup and collection for parties and events in Dubai.",
     url: SITE,
     logo: abs("logo-512.png"),
     image: INSTAGRAM_PHOTOS.map(p => abs(p.src)),
@@ -215,7 +218,7 @@ function businessNode() {
       availableLanguage: ["English"],
       areaServed: "AE",
     },
-    knowsAbout: ["Flower wall rental", "Chiavari chair rental", "Party table rental", "Kids party furniture rental", "Event styling"],
+    knowsAbout: ["Flower wall rental", "Chiavari chair rental", "Party table rental", "Cake stand rental", "Kids party furniture rental", "Event styling"],
     hasOfferCatalog: {
       "@type": "OfferCatalog",
       name: "Party rentals",
@@ -331,6 +334,8 @@ const IMG = {
   blue: { src: "/assets/img/setup-blue-runner.jpg", webp: "/assets/img/setup-blue-runner.webp", alt: "Long table with a blue runner and white Chiavari chairs", width: 380, height: 570 },
   kidsPink: { src: "/assets/img/setup-kids-pink.jpg", webp: "/assets/img/setup-kids-pink.webp", alt: "Pink children's party table with kids' Chiavari chairs", width: 372, height: 488 },
   kidsSafari: { src: "/assets/img/setup-kids-safari.jpg", webp: "/assets/img/setup-kids-safari.webp", alt: "Safari-themed children's party table setup", width: 380, height: 488 },
+  cakeStands: { src: "/assets/img/cake-stands-empty.jpg", webp: "/assets/img/cake-stands-empty.webp", alt: "White pleated cylinder cake stand plinths with clear round tops", width: 900, height: 900 },
+  cakeStandsHero: { src: "/assets/img/cake-stands-hero.jpg", webp: "/assets/img/cake-stands-hero.webp", alt: "White pleated cylinder cake stand plinths with clear round tops", width: 720, height: 918 },
 };
 
 function picture(img, lazy) {
@@ -365,6 +370,7 @@ const PAGE_LINKS = [
   { href: "/flower-walls/", label: "Flower walls" },
   { href: "/chiavari-chairs/", label: "Chiavari chairs" },
   { href: "/tables/", label: "Tables" },
+  { href: "/cake-stands/", label: "Cake stands" },
   { href: "/kids-party-rentals/", label: "Kids' party rentals" },
   { href: "/#packages", label: "Packages" },
   { href: "/#book", label: "Check availability" },
@@ -384,6 +390,7 @@ function rentalPages() {
   const kidsChair = itemById("chair-kids");
   const adultTable = itemById("table-adult");
   const kidsTable = itemById("table-kids");
+  const cakeStand = itemById("cake-stand");
   const essentials = pkgById("pkg1");
   const styled = pkgById("pkg2");
   const signature = pkgById("pkg3");
@@ -463,6 +470,29 @@ function rentalPages() {
     {
       q: "How do I book tables?",
       a: book + " " + BUSINESS.deliveryRule,
+    },
+  ];
+
+  const cakeFaqs = [
+    {
+      q: "How much is a cake stand or cylinder plinth?",
+      a: `Cake stand cylinder plinths are ${R.AED(cakeStand.price)} each. They are white pleated cylinders with clear round tops, for cakes, desserts and displays. Heights are 40 cm, 60 cm, 80 cm and 100 cm, and each is 40 cm diameter.`,
+    },
+    {
+      q: "Are cake stands included in a package?",
+      a: `No. Cake stand plinths are not included in any collection. You can add them to a collection or book them on their own, subject to the minimum rental of AED 350 in Damac Hills 2 and AED 500 elsewhere, before delivery.`,
+    },
+    {
+      q: "Is there a table cloth deposit on cake stands?",
+      a: `No. The table cloth deposit does not apply to cake stand plinths. It is AED ${TABLE_CLOTH.perCloth} per table cloth, including kids' table covers.`,
+    },
+    {
+      q: "Do you deliver cake stands in Dubai?",
+      a: BUSINESS.deliveryRule + " " + BUSINESS.minimumOrder + " " + BUSINESS.rentalNote,
+    },
+    {
+      q: "How do I book cake stands?",
+      a: book,
     },
   ];
 
@@ -608,6 +638,44 @@ function rentalPages() {
           <figure class="wall">${picture(IMG.setup, true)}<figcaption><strong>Styled table</strong><span>White cover, with chairs and a flower wall</span></figcaption></figure>
         </div>
         ${related("/tables/")}`,
+    },
+    {
+      slug: "cake-stands",
+      path: "/cake-stands/",
+      title: "Cake Stand Rental in Dubai | Hello Maya Events",
+      description: `White pleated cylinder cake stand plinths with clear round tops, ${R.AED(cakeStand.price)} each. Heights 40 cm, 60 cm, 80 cm and 100 cm, each 40 cm diameter. Dubai party rental.`,
+      h1: "Cake stand rental in Dubai",
+      eyebrow: "Cake stands · Dubai",
+      image: IMG.cakeStandsHero,
+      images: [IMG.cakeStandsHero, IMG.cakeStands],
+      faqs: cakeFaqs,
+      products: [itemProduct(cakeStand, abs(PRODUCT_PAGE[cakeStand.id]), PRODUCT_IMAGE[cakeStand.id])],
+      main: `
+        <p class="hero__sub">White pleated cylinder plinths with clear round tops, for cakes, desserts and displays. Add them to a collection or book them on their own.</p>
+        <div class="hero__actions">
+          <a href="/#book" class="btn btn--solid">Check availability</a>
+          <a href="/tables/" class="btn btn--ghost">See tables</a>
+        </div>`,
+      body: `
+        ${facts([
+          ["Price", `${R.AED(cakeStand.price)} each. Not included in any collection.`],
+          ["Sizes", SPACE.cakeStand],
+          ["Use", cakeStand.detail],
+          ["Minimum rental", BUSINESS.minimumOrder],
+          ["Cloth deposit", "The table cloth deposit does not apply to cake stand plinths."],
+        ])}
+        <div class="prose">
+          <p>${cakeStand.detail} ${SPACE.cakeStand} The price is ${R.AED(cakeStand.price)} per plinth.</p>
+          <p>Cake stand plinths are not included in any collection. You can add them to a collection or book them on their own. ${BUSINESS.minimumOrder}</p>
+          <p>The table cloth deposit does not apply to cake stand plinths. ${TABLE_CLOTH.public}</p>
+          <p>${BUSINESS.deliveryRule}</p>
+          <p>${BUSINESS.rentalNote}</p>
+          <p>Pair plinths with a <a href="/flower-walls/">flower wall</a>, <a href="/tables/">tables</a> or <a href="/chiavari-chairs/">Chiavari chairs</a>, or <a href="/#book">check availability</a>. More pieces are on the <a href="/">home page</a>.</p>
+        </div>
+        <div class="walls walls--single">
+          <figure class="wall">${picture(IMG.cakeStands, true)}<figcaption><strong>Cake stand / cylinder plinth</strong><span>40, 60, 80 and 100 cm high · 40 cm diameter · ${esc(R.AED(cakeStand.price))} each</span></figcaption></figure>
+        </div>
+        ${related("/cake-stands/")}`,
     },
     {
       slug: "kids-party-rentals",
@@ -791,7 +859,7 @@ function llms(pages) {
   };
   return `# ${BUSINESS.name}
 
-> ${BUSINESS.name} rents flower wall backdrops, white Chiavari chairs and dressed tables for parties and events in Dubai, UAE, with delivery, setup and collection included. Enquiries and bookings are by WhatsApp.
+> ${BUSINESS.name} rents flower wall backdrops, white Chiavari chairs, dressed tables and cake stand plinths for parties and events in Dubai, UAE, with delivery, setup and collection included. Enquiries and bookings are by WhatsApp.
 
 - Website: ${SITE}
 - WhatsApp: ${BUSINESS.whatsappDisplay} (https://wa.me/${BUSINESS.whatsapp})
@@ -808,6 +876,7 @@ ${pages.map(page => `- ${page.h1}: ${abs(page.path)}`).join("\n")}
 - Flower wall: ${SPACE.flowerWall}
 - Adult table: ${SPACE.tableAdult}
 - Children's table: ${SPACE.tableKids}
+- Cake stand / cylinder plinth: ${SPACE.cakeStand}
 - Adult chair: ${itemById("chair-adult").detail}
 - Children's chair: ${itemById("chair-kids").detail}
 
@@ -1040,9 +1109,11 @@ function assertHome(html) {
   if (!html.includes("21 November 2026")) throw new Error("Homepage missing cloth deposit effective date");
   if (!html.includes(TABLE_CLOTH.acceptance)) throw new Error("Homepage missing PDF quotation requirement");
   if (!html.includes("AED 50 per table cloth")) throw new Error("Homepage missing table cloth deposit");
-  for (const href of ["/flower-walls/", "/chiavari-chairs/", "/tables/", "/kids-party-rentals/"]) {
+  for (const href of ["/flower-walls/", "/chiavari-chairs/", "/tables/", "/cake-stands/", "/kids-party-rentals/"]) {
     if (!html.includes(`href="${href}"`)) throw new Error("Homepage missing link " + href);
   }
+  if (!html.includes("AED 50 each")) throw new Error("Homepage missing cake stand price");
+  if (!html.includes("Cake stand plinths")) throw new Error("Homepage missing cake stand listing");
   assertJson(html, SITE, null);
   assertKidsLanguage(html, "home");
   const homeFaq = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
