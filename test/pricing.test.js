@@ -56,6 +56,11 @@ assert.strictEqual(item("chair-adult").price, 15);
 assert.strictEqual(item("chair-kids").price, 10);
 assert.strictEqual(item("table-adult").price, 75);
 assert.strictEqual(item("table-kids").price, 55);
+assert.strictEqual(item("cake-stand").price, 50);
+assert.strictEqual(item("cake-stand").unit, "plinth");
+assert.ok(item("cake-stand").spaceNote.includes("40 cm, 60 cm, 80 cm and 100 cm"));
+assert.ok(item("cake-stand").spaceNote.includes("40 cm diameter"));
+assert.ok(PACKAGES.every(pkg => !(pkg.includes && pkg.includes["cake-stand"])));
 
 assert.strictEqual(DELIVERY_ZONES.map(zone => zone.fee).join(","), "0,150,250,250");
 assert.strictEqual(DELIVERY_ZONES.find(zone => zone.id === "far").fee, 250);
@@ -135,6 +140,8 @@ assert.strictEqual(TABLE_CLOTH.perCloth, 50);
 assert.strictEqual(TABLE_CLOTH.effective, "21 November 2026");
 assert.ok(TABLE_CLOTH.summary.includes("AED 50 per table cloth"));
 assert.ok(TABLE_CLOTH.summary.includes("kids' table covers"));
+assert.ok(TABLE_CLOTH.summary.includes("does not apply to cake stand plinths"));
+assert.ok(FAQ.some(entry => entry.q === "How much is a cake stand or cylinder plinth?" && entry.a.includes("AED 50 each") && entry.a.includes("not included in any collection")));
 assert.ok(TABLE_CLOTH.separate.includes("separately from the rental total"));
 assert.ok(TABLE_CLOTH.separate.includes("confirmation payment"));
 assert.ok(TABLE_CLOTH.separate.includes("refunded in full"));
@@ -193,6 +200,22 @@ assert.strictEqual(wallOnly.cloths, 0);
 assert.strictEqual(wallOnly.clothDeposit, 0);
 assert.strictEqual(wallOnly.total, 675);
 
+const plinthsOnly = quoteDesign(null, { "cake-stand": 4 }, "local", false);
+assert.strictEqual(plinthsOnly.total, 200);
+assert.strictEqual(plinthsOnly.cloths, 0);
+assert.strictEqual(plinthsOnly.clothDeposit, 0);
+assert.strictEqual(plinthsOnly.belowMinimum, true);
+assert.ok(plinthsOnly.lines.some(line => line.label === "4 × Cake stand / cylinder plinth" && line.amount === 200));
+
+const plinthsWithEssentials = quoteDesign("pkg1", { "cake-stand": 2 }, "local", false);
+assert.strictEqual(plinthsWithEssentials.total, 349 + 100);
+assert.strictEqual(plinthsWithEssentials.cloths, 2);
+assert.strictEqual(plinthsWithEssentials.clothDeposit, 100);
+
+const plinthsNearby = quoteDesign(null, { "cake-stand": 4 }, "nearby", false);
+assert.strictEqual(plinthsNearby.total, 200 + 150);
+assert.strictEqual(plinthsNearby.belowMinimum, true);
+
 const page = fs.readFileSync("index.html", "utf8");
 const main = fs.readFileSync("js/main.js", "utf8");
 const data = fs.readFileSync("js/data.js", "utf8");
@@ -218,6 +241,11 @@ assert.ok(CONFIRMATION.cancel.includes("confirmation payment is refunded in full
 assert.ok(CONFIRMATION.quotation.includes("PDF quotation"));
 assert.ok(page.includes("AED 50 per table cloth"));
 assert.ok(page.includes("kids' table covers"));
+assert.ok(page.includes("/cake-stands/"));
+assert.ok(page.includes("AED 50 each"));
+assert.ok(data.includes("Cake stand / cylinder plinth"));
+assert.ok(main.includes("No table cloth deposit on plinths"));
+assert.ok(page.includes("walls--single"));
 assert.ok(page.includes(TABLE_CLOTH.acceptance));
 assert.ok(page.includes("data-cloth-deposit"));
 assert.ok(main.includes("quote.clothDeposit"));
