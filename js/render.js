@@ -5,7 +5,7 @@
 var HelloMayaRender = (function () {
   "use strict";
 
-  const AED = n => `AED ${n.toLocaleString("en-US")}`;
+  const AED = n => `AED ${n.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2 })}`;
 
   function packageDepositLine(p) {
     const adult = (p.includes && p.includes["table-adult"]) || 0;
@@ -27,9 +27,9 @@ var HelloMayaRender = (function () {
       ${p.seats ? `<p class="package__meta">Seats ${p.seats} children</p>` : ""}
       <ul>${p.items.map(i => `<li>${i}</li>`).join("")}</ul>
       ${p.notes && p.notes.length ? `<details class="package__notes"><summary>Details</summary>${p.notes.map(n => `<p>${n}</p>`).join("")}</details>` : ""}
-      <p class="package__rule">${BUSINESS.deliveryShort}</p>
+      <p class="package__rule">Minimum before delivery: AED 350 in Damac Hills 2 or AED 500 elsewhere in Dubai.</p>
       ${packageDepositLine(p)}
-      <button class="btn btn--ghost" data-pick-pkg="${p.id}">Check availability</button>
+      <button class="btn btn--ghost" data-pick-pkg="${p.id}">Choose ${p.name}</button>
     </article>`;
   }
 

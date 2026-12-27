@@ -43,7 +43,7 @@
         <iframe src="${clean}embed/" loading="lazy" frameborder="0" scrolling="no" allowtransparency="true" title="Instagram post"></iframe>
       </div>`;
     }).join("");
-  } else {
+  } else if (!igTrack.childElementCount) {
     igTrack.innerHTML = R.igTiles();
   }
   const igStep = () => {
@@ -60,9 +60,9 @@
   if (cakeStandSpace) cakeStandSpace.textContent = SPACE.cakeStand;
 
   /* ── rental terms (page + dialog share one source) and FAQ ── */
-  $("#termsBody").innerHTML = R.termsMarkup();
+  if (!$("#termsBody").childElementCount) $("#termsBody").innerHTML = R.termsMarkup();
   $("#termsDialogBody").innerHTML = R.termsMarkup();
-  $("#faqList").innerHTML = R.faqMarkup();
+  if (!$("#faqList").childElementCount) $("#faqList").innerHTML = R.faqMarkup();
   const termsDialog = $("#termsDialog");
   function openTerms() {
     if (typeof termsDialog.showModal === "function") termsDialog.showModal();
@@ -108,19 +108,21 @@
   /* ── package cards ── */
   const grid = $("#packagesGrid");
   const kidsGrid = $("#kidsGrid");
-  grid.innerHTML = livePackages().filter(p => !p.children).map(R.packageCard).join("");
-  kidsGrid.innerHTML = livePackages().filter(p => p.children).map(R.packageCard).join("");
+  if (!grid.childElementCount) grid.innerHTML = livePackages().filter(p => !p.children).map(R.packageCard).join("");
+  if (!kidsGrid.childElementCount) kidsGrid.innerHTML = livePackages().filter(p => p.children).map(R.packageCard).join("");
   const zoneBox = $("#deliveryZones");
-  if (zoneBox) zoneBox.innerHTML = R.deliveryZonesMarkup();
+  if (zoneBox && !zoneBox.childElementCount) zoneBox.innerHTML = R.deliveryZonesMarkup();
   document.querySelectorAll("[data-minimum-copy]").forEach(el => {
     el.textContent = BUSINESS.minimumOrder;
   });
 
-  function onPackagePick(event) {
+  async function onPackagePick(event) {
     const btn = event.target.closest("[data-pick-pkg]");
     if (!btn) return;
-    setPackage(btn.dataset.pickPkg);
-    document.getElementById("book").scrollIntoView({ behavior: "smooth" });
+    await setPackage(btn.dataset.pickPkg);
+    const next = packageIncludesWall() ? $('#bkWallChoice input') : $('#extras');
+    next.focus({ preventScroll: true });
+    next.scrollIntoView({ block: "start" });
   }
   grid.addEventListener("click", onPackagePick);
   kidsGrid.addEventListener("click", onPackagePick);
@@ -141,7 +143,7 @@
 
   itemsBox.innerHTML = `
     <p class="bk-delivery">${BUSINESS.rentalNote}</p>
-    <div class="bk-group">
+    <div class="bk-group" role="radiogroup" aria-label="Collections">
       <h4>Collections (choose one, optional)</h4>
       <label class="bk-pkg" data-pkg="">
         <input type="radio" name="bkPkg" value="" checked>
@@ -155,7 +157,7 @@
           <span class="bk-pkg__price">${AED(p.price)}</span>
         </label>`).join("")}
     </div>
-    <div class="bk-wall" id="bkWallChoice" hidden>
+    <div class="bk-wall" id="bkWallChoice" role="radiogroup" aria-label="Included wall colour" hidden>
       <h4>Included flower wall</h4>
       <p>This collection includes one wall. Choose the colour. It is not charged again. ${BUSINESS.wallOffer}</p>
       ${wallChoices.map(wall => `
@@ -165,7 +167,8 @@
         </label>`).join("")}
     </div>
     <div class="bk-group">
-      <h4>Individual pieces and add-ons</h4>
+      <h4 id="extras" tabindex="-1">Individual pieces and add-ons</h4>
+      <a class="continue" href="#event-details" id="continue">Continue to event details</a>
       <p class="bk-hint">Pieces already in your collection aren't charged twice, so use these rows for extras only.</p>
       ${ITEMS.map(i => `
         <div class="bk-row">
@@ -179,10 +182,13 @@
           </div>
           <div class="bk-qty">
             <button type="button" data-dec="${i.id}" aria-label="Less ${i.name}">−</button>
-            <input type="number" id="qty-${i.id}" data-qty="${i.id}" value="0" min="0" max="${i.max}" inputmode="numeric">
+            <input type="number" aria-label="Extra quantity for ${i.name}" id="qty-${i.id}" data-qty="${i.id}" value="0" min="0" max="${i.max}" inputmode="numeric">
             <button type="button" data-inc="${i.id}" aria-label="More ${i.name}">+</button>
           </div>
         </div>`).join("")}
+      <label class="bk-row">Extra adult place settings · ${AED(TABLEWARE_PER_GUEST)} each
+        <input type="number" id="settings" form="bookingForm" value="0" min="0" max="1000" inputmode="numeric">
+      </label>
     </div>`;
 
   function packageClothBit(p) {
@@ -305,6 +311,9 @@
     const item = itemById(id);
     let next = parseInt(desired, 10);
     if (isNaN(next) || next < 0) next = 0;
+    if (next > item.max) showNotice(item.unit === "wall"
+      ? "Only one wall in each colour can be requested."
+      : "For more than 1,000 pieces, include the extra quantity in your notes.");
     next = Math.min(item.max, next);
     const prev = state.qty[id];
     if (next === prev) {
@@ -418,7 +427,7 @@
       notes.push(`Pieces already in ${pkg.name} are not charged again.`);
     }
     plan.capped.forEach(entry => {
-      notes.push(`Only ${entry.kept} × ${entry.name} can be reserved, so duplicates in the design were counted once.`);
+      notes.push(`Only ${entry.kept} × ${entry.name} can be included in this estimate.`);
     });
     showNotice(notes.join(" "));
     syncPackageUI();
@@ -433,9 +442,11 @@
   /* ── summary & total ── */
   const summaryBox = $("#bookingSummary");
   const locationSel = $("#bkLocation");
-  locationSel.innerHTML = DELIVERY_ZONES.map(zone => {
+  $("#settings").addEventListener("input", renderSummary);
+  $("#bkDuration").addEventListener("change", renderSummary);
+  locationSel.innerHTML = '<option value="">Choose your area</option><option value="unsure">Unsure · confirm my area</option>' + DELIVERY_ZONES.map(zone => {
     const fee = zone.fee ? `${AED(zone.fee)} delivery and collection` : "free delivery and collection";
-    return `<option value="${zone.id}">${zone.name}: ${fee}</option>`;
+    return `<option value="${zone.id}">${zone.id === "local" ? "Damac Hills 2 only" : zone.name}: ${fee}</option>`;
   }).join("");
   locationSel.addEventListener("change", renderSummary);
 
@@ -447,27 +458,42 @@
       wallColour: state.wallColour,
       extraWallConfirmed: state.extraWallConfirmed,
       location: locationSel.value,
+      settings: $("#settings").validity.valid ? Number($("#settings").value) : 0,
     };
   }
 
+  const dateInput = $("#bkDate");
+  const today = () => HelloMayaClosure.dubaiDateString(new Date());
+  function reviewNote(quote) {
+    return quote.review.length ? "Stock check required for " + quote.review.join(", ") + ". We may need to source pieces and revise the price." : "";
+  }
+  function clearRetry() {
+    $("#retry").hidden = true;
+    $("#retry a").removeAttribute("href");
+  }
+  $("#bookingForm").addEventListener("input", clearRetry);
   function renderSummary() {
+    clearRetry();
     const quote = HelloMayaPricing.buildQuote(catalog, selectionForQuote());
     const hasSelection = quote.lines.length > 0;
+    $("#continue").textContent = (hasSelection ? (currentPackage()?.name || "Rentals") + " · " + AED(quote.rental) + " before delivery · " : "") + "Continue to details";
     if (!hasSelection) {
       summaryBox.innerHTML = `<span class="empty">Nothing selected yet — choose a collection or pieces above.</span>`;
       return;
     }
-    const deliveryText = quote.delivery
+    const deliveryText = !quote.zone ? "To confirm" : quote.delivery
       ? AED(quote.delivery)
       : "Free";
-    const deliveryWhere = quote.zone ? quote.zone.name : "Delivery";
+    const deliveryWhere = quote.zone?.id === "local" ? "Damac Hills 2" : quote.zone?.name || "Dubai";
     const minimumNote = quote.belowMinimum
-      ? `<p class="booking__minimum">${BUSINESS.minimumOrder} This selection is ${AED(quote.rental)} before delivery, under the ${AED(quote.minimum)} minimum for ${quote.zone.name}. You can still send the enquiry.</p>`
+      ? `<p class="booking__minimum">${BUSINESS.minimumOrder} This selection is ${AED(quote.rental)} before delivery, under the ${AED(quote.minimum)} minimum for ${quote.zone.name}. Add ${AED(quote.minimum - quote.rental)} in rentals to meet the minimum. You can ask us for suggestions. No waiver is assumed.</p>`
       : "";
     const depositBlock = quote.cloths
       ? `<div class="deposit"><span>Refundable table cloth deposit</span><span>${AED(quote.clothDeposit)}</span></div>
          <p class="booking__deposit-note">${clothPhrase(quote.cloths)}. Not included in the estimated total.</p>`
       : `<p class="booking__deposit-note">No table cloth on this selection, so there is no cloth deposit.</p>`;
+    const payment = HelloMayaPricing.confirmationEstimate(quote, today(), dateInput.value);
+    const extended = $("#bkDuration").value === "More than 8 hours";
     summaryBox.innerHTML = `
       <ul>
         ${quote.lines.map(line => `
@@ -475,33 +501,44 @@
             <span>${line.label}</span>
             <span>${line.amount ? AED(line.amount) : "Included"}</span>
           </li>`).join("")}
+        <li><span>Rental subtotal</span><span>${AED(quote.rental)}</span></li>
         <li><span>Delivery and collection, ${deliveryWhere}</span><span>${deliveryText}</span></li>
       </ul>
-      <div class="total"><span>Estimated total</span><span>${AED(quote.total)}</span></div>
+      <div class="total"><span>${quote.zone ? "Estimated total" : "Rentals only"}</span><span>${AED(quote.total)}</span></div>
       ${depositBlock}
-      ${minimumNote}`;
+      ${minimumNote}
+      ${!quote.zone ? `<p class="booking__minimum">${BUSINESS.minimumOrder} Delivery and zone to confirm.</p>` : ""}
+      ${quote.review.length ? `<p class="booking__minimum">${reviewNote(quote)}</p>` : ""}
+      ${extended ? "<p>Extra time beyond 8 hours is quoted separately.</p>" : ""}
+      ${payment && !extended && !HelloMayaClosure.isClosureDate(dateInput.value) ? `<p>Estimated confirmation payment if available: <strong>${AED(payment.amount)}</strong> (${payment.half ? "50%" : "100%"} of rental and delivery plus full cloth deposit).</p>` : ""}
+      <p>${CONFIRMATION.held} No automatic hold.</p>`;
   }
   renderSummary();
 
-  /* ── date min = today ── */
-  const dateInput = $("#bkDate");
-  dateInput.min = new Date().toISOString().split("T")[0];
-  const closureToday = HelloMayaClosure.dubaiDateString(new Date());
-  if (HelloMayaClosure.closureNoticeVisible(closureToday)) {
-    document.querySelectorAll("[data-closure-notice]").forEach(el => {
-      el.hidden = false;
-      el.textContent = HelloMayaClosure.MESSAGE;
-    });
-  }
   const closureWarn = $("#bkClosureWarn");
   function syncClosureDate() {
-    const closed = HelloMayaClosure.isClosureDate(dateInput.value);
-    dateInput.setCustomValidity(closed ? HelloMayaClosure.MESSAGE : "");
-    if (closureWarn) closureWarn.hidden = !closed;
+    const local = today();
+    const policy = HelloMayaClosure;
+    dateInput.min = local > policy.FIRST ? local : policy.FIRST;
+    document.querySelectorAll("[data-closure-notice]").forEach(el => {
+      el.hidden = !policy.closureNoticeVisible(local);
+      el.textContent = policy.MESSAGE;
+    });
+    const closed = !!dateInput.value && dateInput.value < dateInput.min;
+    closureWarn.textContent = local > policy.FIRST ? "Choose today or a later date in Dubai." : policy.MESSAGE;
+    dateInput.setCustomValidity(closed ? closureWarn.textContent : "");
+    closureWarn.hidden = !closed;
+    if (closed) dateInput.setAttribute("aria-describedby", "bkClosureWarn");
+    else dateInput.removeAttribute("aria-describedby");
+    renderSummary();
     return closed;
   }
+  syncClosureDate();
   dateInput.addEventListener("input", syncClosureDate);
   dateInput.addEventListener("change", syncClosureDate);
+  window.addEventListener("focus", () => {
+    if (dateInput.min !== (today() > HelloMayaClosure.FIRST ? today() : HelloMayaClosure.FIRST)) syncClosureDate();
+  });
 
   /* ── submit → WhatsApp enquiry. This does not reserve the date. ── */
   $("#bookingForm").addEventListener("submit", event => {
@@ -512,12 +549,16 @@
       return;
     }
     const quote = HelloMayaPricing.buildQuote(catalog, selectionForQuote());
+    showNotice("");
     if (!quote.lines.length) {
-      alert("Please choose a package or at least one item first.");
+      showNotice("Choose a package or at least one item first.");
+      itemsBox.querySelector("input").focus();
+      $("#bookingNotice").scrollIntoView({block:"center"});
       return;
     }
     if (packageIncludesWall() && !state.wallColour) {
-      alert("Please choose the flower wall colour included in your collection.");
+      showNotice("Please choose the included flower wall colour.");
+      $("#bkWallChoice input").focus();
       $("#bkWallChoice").scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
@@ -529,8 +570,10 @@
       `Hi ${BUSINESS.name}! I'd like to check availability for my event.`,
       ``,
       ...quote.lines.map(line => `• ${line.label} — ${line.amount ? AED(line.amount) : "Included"}`),
-      `• Delivery and collection: ${quote.delivery ? AED(quote.delivery) : "Free"} (${quote.zone ? quote.zone.name : "Dubai"})`,
-      `Estimated total: ${AED(quote.total)}`,
+      `Rental subtotal: ${AED(quote.rental)}`,
+      quote.zone ? `• Delivery and collection: ${quote.delivery ? AED(quote.delivery) : "Free"} (${quote.zone.name})` : "Delivery and minimum to confirm",
+      quote.zone ? `Estimated total: ${AED(quote.total)}` : BUSINESS.minimumOrder,
+      reviewNote(quote) || null,
       quote.cloths
         ? `Refundable table cloth deposit: ${AED(quote.clothDeposit)} (${clothPhrase(quote.cloths)}, separate from the rental total)`
         : "Refundable table cloth deposit: AED 0 (no table cloth on this selection)",
@@ -548,10 +591,13 @@
       `Phone: ${$("#bkPhone").value}`,
       $("#bkNotes").value ? `Notes: ${$("#bkNotes").value}` : null,
       ``,
-      `Next step I expect: ${CONFIRMATION.quotation} ${TABLE_CLOTH.acceptance} ${CONFIRMATION.half} ${CONFIRMATION.full} ${CONFIRMATION.weekend} ${CONFIRMATION.held}`,
+      "Please confirm the date, stock and delivery zone before quoting. I understand this enquiry does not reserve anything.",
     ].filter(line => line !== null).join("\n");
 
-    window.open(`https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent(msg)}`, "_blank");
+    const url = `https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent(msg)}`;
+    $("#retry a").href = url;
+    $("#retry").hidden = false;
+    window.open(url, "_blank", "noopener");
   });
 
   /* The visualizer is below the fold and not needed for the first paint. */
@@ -563,6 +609,9 @@
     const script = document.createElement("script");
     script.src = "js/visualizer.js";
     script.async = true;
+    script.onerror = () => {
+      $("#vizStatus").textContent = "The preview could not load. You can still choose pieces in the enquiry form below.";
+    };
     document.body.appendChild(script);
   }
   if (vizSection) {

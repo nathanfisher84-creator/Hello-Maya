@@ -59,7 +59,16 @@
   function loadFile(file) {
     if (!file) return;
     const img = new Image();
-    img.onload = () => start(img);
+    const status = $("#vizStatus");
+    img.onload = () => {
+      URL.revokeObjectURL(img.src);
+      status.textContent = "";
+      start(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(img.src);
+      status.textContent = "That photo could not be opened. Try a JPEG or PNG, or use a blank background.";
+    };
     img.src = URL.createObjectURL(file);
   }
   $("#vizFile").addEventListener("change", e => loadFile(e.target.files[0]));
@@ -252,7 +261,22 @@
     state.objects = state.objects.filter(o => o !== state.selected);
     select(null);
   });
-  window.addEventListener("keydown", e => {
+  canvas.addEventListener("keydown", e => {
+    if (!state.objects.length) return;
+    if (e.key === "Enter") {
+      const index = (state.objects.indexOf(state.selected) + 1) % state.objects.length;
+      select(state.objects[index]);
+      $("#vizStatus").textContent = state.selected.def.label + ", item " + (index + 1) + " of " + state.objects.length;
+    }
+    if (!state.selected || !e.key.startsWith("Arrow")) return;
+    e.preventDefault();
+    const dx = Number(e.key === "ArrowRight") - Number(e.key === "ArrowLeft");
+    const dy = Number(e.key === "ArrowDown") - Number(e.key === "ArrowUp");
+    state.selected.x = Math.max(0, Math.min(state.W, state.selected.x + dx * 10));
+    state.selected.y = Math.max(0, Math.min(state.H, state.selected.y + dy * 10));
+    render();
+  });
+  $("#visualizer").addEventListener("keydown", e => {
     if ((e.key === "Delete" || e.key === "Backspace") && state.selected &&
         !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
       e.preventDefault();
@@ -262,6 +286,7 @@
   });
 
   $("#vizClear").addEventListener("click", () => {
+    $("#vizStatus").textContent = "";
     state.objects = [];
     state.bg = null;
     state.started = false;

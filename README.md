@@ -20,8 +20,9 @@ table, chair and cake stand rentals for birthdays, baby showers, brunches and ki
 - Packages, flower wall showcase, services, FAQ — all styled to the brand
   (blush pink / cream, elegant serif typography).
 - Fully responsive (mobile-first booking + touch-friendly visualizer).
-- 100 % static. Opening `index.html` works; the build step only adds the
-  SEO extras above.
+- Run `npm run build` and serve `dist/` to test public routes. Reviews use Vercel functions.
+- New events start 12 January 2027. `js/closure.js` uses Dubai dates.
+- `owned` is the recorded quantity for review, not live availability. `max` is an input limit. Package inclusions count toward stock.
 
 ## Editing prices & items
 
@@ -34,7 +35,8 @@ Everything editable lives in **`js/data.js`**:
   Little Gathering and Little Celebration are the kids' chair and table rates
   added together. Signature tableware is AED 25 a guest.
 - `ITEMS`: à-la-carte items. A flower wall on its own is AED 675. Adding a
-  flower wall to a seating order is AED 395 until 14 January 2027. Chair and
+  flower wall to a seating order is AED 395 per wall with adult or children’s chairs or loose tables.
+  The cake table included in Photo Corner does not qualify on its own. Chair and
   table unit prices are the rates the packages build on. Cake stand /
   cylinder plinths are AED 50 each, in heights of 40 cm, 60 cm, 80 cm and
   100 cm, each 40 cm diameter. They are not included in any collection.
@@ -56,10 +58,9 @@ Everything editable lives in **`js/data.js`**:
   that do not run JavaScript (most AI assistants) see the full page;
 - writes rental pages at `/flower-walls/`, `/chiavari-chairs/`, `/tables/`,
   `/cake-stands/` and `/kids-party-rentals/`;
-- adds JSON-LD structured data (LocalBusiness, Product offers in AED, and a
+- adds JSON-LD structured data (Organization, Service and Product rental offers in AED, and a
   FAQPage on each page that matches the questions on that page);
-- generates `robots.txt` (all crawlers allowed), `sitemap.xml` (every page,
-  with lastmod) and `llms.txt` (a plain summary for AI assistants).
+- generates `robots.txt` (all crawlers allowed), `sitemap.xml` (public pages and images) and `llms.txt` (a plain summary for AI assistants).
 
 Change a price or FAQ answer in `js/data.js` and all of these update on the
 next deploy. The canonical host is `https://www.hellomayaevents.com/`;

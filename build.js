@@ -6,7 +6,7 @@
       render.js the browser uses. Crawlers that do not run JavaScript, which
       includes most AI assistants, then see the full page.
    3. Writes rental pages with their own titles, FAQ and Product offers.
-   4. Adds JSON-LD structured data (LocalBusiness, offers, FAQ).
+   4. Adds JSON-LD structured data (Organization, offers, FAQ).
    5. Generates robots.txt, sitemap.xml and llms.txt. */
 const fs = require("fs");
 const path = require("path");
@@ -34,7 +34,7 @@ const { BUSINESS, ITEMS, PACKAGES, POLICY, FAQ, INSTAGRAM_PHOTOS, SPACE, KIDS_AG
   sandbox
 );
 const SITE = BUSINESS.site;
-const today = new Date().toISOString().slice(0, 10);
+const closure = require("./js/closure.js");
 const FONT_HREF = "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,500&family=Jost:wght@300;400;500;600&display=swap";
 const SAME_AS = "https://instagram.com/hellomaya_dxb";
 const ALLOWED_PRICES = new Set([...ITEMS.map(i => i.price), ...livePackages().map(p => p.price)]);
@@ -89,22 +89,6 @@ function pkgById(id) {
   return pkg;
 }
 
-function priceRange() {
-  const prices = [...ITEMS.map(i => i.price), ...livePackages().map(p => p.price)];
-  const min = Math.min(...prices);
-  const max = Math.max(...prices);
-  return `AED ${min.toLocaleString("en-US")}–${max.toLocaleString("en-US")}`;
-}
-
-/* Delivery cost is the four Dubai zones in BUSINESS.deliveryRule.
-   No handling time or transit time is published, so deliveryTime is omitted.
-   Pieces are collected by the business at the end of the rental. schema.org has
-   no return method for collection by the business (ReturnByMail, ReturnInStore
-   and ReturnAtKiosk would be false), and the terms give no day-count return
-   window, so returnMethod, returnPolicyCategory and merchantReturnDays are
-   omitted. Collection is not charged again, so the return fee is FreeReturn. */
-const PRICE_VALID_FROM = "2026-10-21";
-const PRICE_VALID_UNTIL = "2027-12-31";
 const COLLECTION_FEE_SENTENCE = "That fee covers one delivery and one collection.";
 const COLLECTION_TIME_SENTENCE = "We agree the collection time when the booking is confirmed.";
 
@@ -122,32 +106,11 @@ function deliveryTerms() {
   return DELIVERY_ZONES;
 }
 
-function shippingDestination(name) {
-  const region = {
-    "@type": "DefinedRegion",
-    addressCountry: "AE",
-    addressRegion: "Dubai",
-  };
-  if (name) region.name = name;
-  return region;
-}
-
-function merchantOfferFields() {
-  const zones = deliveryTerms();
+// Rentals are quoted for a date, not retail stock shipped to a buyer.
+function rentalFields() {
   return {
-    validFrom: PRICE_VALID_FROM,
-    shippingDetails: zones.map(zone => ({
-      "@type": "OfferShippingDetails",
-      name: `${zone.name}: AED ${zone.fee}`,
-      shippingDestination: shippingDestination(zone.name),
-      shippingRate: { "@type": "MonetaryAmount", value: zone.fee, currency: "AED" },
-    })),
-    hasMerchantReturnPolicy: {
-      "@type": "MerchantReturnPolicy",
-      applicableCountry: "AE",
-      returnFees: "https://schema.org/FreeReturn",
-      description: `${COLLECTION_FEE_SENTENCE} ${COLLECTION_TIME_SENTENCE}`,
-    },
+    businessFunction: "http://purl.org/goodrelations/v1#LeaseOut",
+    description: "Rental subject to date and stock checks. " + BUSINESS.minimumOrder,
   };
 }
 const PRODUCT_PAGE = {
@@ -175,26 +138,21 @@ const PRODUCT_IMAGE = {
 
 function offerFields(price, pageUrl) {
   if (!ALLOWED_PRICES.has(price)) throw new Error("Refusing price that is not on the site: " + price);
-  const merchant = merchantOfferFields();
   return {
     "@type": "Offer",
     price,
     priceCurrency: "AED",
-    availability: "https://schema.org/InStock",
+    ...rentalFields(),
     url: pageUrl,
     itemCondition: "https://schema.org/UsedCondition",
-    validFrom: merchant.validFrom,
-    priceValidUntil: PRICE_VALID_UNTIL,
     areaServed: { "@type": "City", name: "Dubai" },
     seller: { "@type": "Organization", name: BUSINESS.name },
-    shippingDetails: merchant.shippingDetails,
-    hasMerchantReturnPolicy: merchant.hasMerchantReturnPolicy,
   };
 }
 
 function businessNode() {
   return {
-    "@type": "LocalBusiness",
+    "@type": "Organization",
     "@id": SITE + "#business",
     name: BUSINESS.name,
     description: "Flower wall, Chiavari chair, table and cake stand rental with delivery, setup and collection for parties and events in Dubai.",
@@ -202,9 +160,6 @@ function businessNode() {
     logo: abs("logo-512.png"),
     image: INSTAGRAM_PHOTOS.map(p => abs(p.src)),
     telephone: "+" + BUSINESS.whatsapp,
-    priceRange: priceRange(),
-    currenciesAccepted: "AED",
-    address: { "@type": "PostalAddress", addressLocality: "Dubai", addressRegion: "Dubai", addressCountry: "AE" },
     areaServed: [
       { "@type": "City", name: "Dubai" },
       { "@type": "Place", name: "Damac Hills 2, Dubai" },
@@ -227,9 +182,8 @@ function businessNode() {
           "@type": "Offer",
           price: p.price,
           priceCurrency: "AED",
-          availability: "https://schema.org/InStock",
           url: p.children ? abs("kids-party-rentals/") : `${SITE}#packages`,
-          ...merchantOfferFields(),
+          ...rentalFields(),
           itemOffered: {
             "@type": "Service",
             name: `${p.name} collection`,
@@ -526,6 +480,7 @@ function rentalPages() {
   return [
     {
       slug: "flower-walls",
+      rate: `${R.AED(blush.addonPrice)} with chairs or tables · ${R.AED(blush.price)} on its own`,
       path: "/flower-walls/",
       title: "Flower Wall Rental in Dubai | Hello Maya Events",
       description: `Freestanding flower walls for parties in Dubai. 240 cm wide and 240 cm high. Blush Pink or White Rose Garden, ${R.AED(blush.price)}, set up for you.`,
@@ -568,6 +523,7 @@ function rentalPages() {
     },
     {
       slug: "chiavari-chairs",
+      rate: `Adults ${R.AED(adultChair.price)} · Children ${R.AED(kidsChair.price)}`,
       path: "/chiavari-chairs/",
       title: "Chiavari Chair Rental in Dubai | Hello Maya Events",
       description: `Adult white Chiavari chairs with cushioned seats, ${R.AED(adultChair.price)} each. Children's Chiavari chairs are ${R.AED(kidsChair.price)} and have no cushion. Dubai party rental.`,
@@ -602,6 +558,7 @@ function rentalPages() {
     },
     {
       slug: "tables",
+      rate: `Covered tables · Adults ${R.AED(adultTable.price)} · Kids ${R.AED(kidsTable.price)}`,
       path: "/tables/",
       title: "Party Table Rental in Dubai | Hello Maya Events",
       description: `Adult tables with a white cover, 180 x 75 cm and 75 cm high, ${R.AED(adultTable.price)}. Children's tables are 122 x 60 cm. Height adjustable to 50, 60 or 70 cm. ${R.AED(kidsTable.price)}.`,
@@ -641,6 +598,7 @@ function rentalPages() {
     },
     {
       slug: "cake-stands",
+      rate: `${R.AED(cakeStand.price)} per plinth`,
       path: "/cake-stands/",
       title: "Cake Stand Rental in Dubai | Hello Maya Events",
       description: `White pleated cylinder cake stand plinths with clear round tops, ${R.AED(cakeStand.price)} each. Heights 40 cm, 60 cm, 80 cm and 100 cm, each 40 cm diameter. Dubai party rental.`,
@@ -679,6 +637,7 @@ function rentalPages() {
     },
     {
       slug: "kids-party-rentals",
+      rate: `4 seats ${R.AED(gathering.price)} · 8 seats ${R.AED(celebration.price)}`,
       path: "/kids-party-rentals/",
       title: "Kids' Party Rentals in Dubai | Hello Maya Events",
       description: `Kids' party rentals in Dubai. Children's Chiavari chairs have no cushion. ${gathering.name} is ${R.AED(gathering.price)} and seats 4. ${celebration.name} is ${R.AED(celebration.price)} and seats 8.`,
@@ -782,7 +741,10 @@ ${header}
   <div class="hero__inner">
     <p class="hero__eyebrow">${esc(page.eyebrow)}</p>
     <h1>${esc(page.h1)}</h1>
+    <p class="rate-line">${esc(page.rate)}</p>
     ${page.main}
+    <p class="hero-rates"><a class="minimum-link" href="/#delivery">Rental minimums before delivery →</a><br>AED 350 in Damac Hills 2 · AED 500 elsewhere</p>
+    <a class="continue contact-link" href="https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent("Hi Hello Maya! Could you check availability for " + page.h1 + "?")}" target="_blank" rel="noopener">Ask on WhatsApp</a>
   </div>
   <div class="hero__img">
     ${picture(page.image, false)}
@@ -842,7 +804,6 @@ function sitemap(pages) {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${urls.map(url => `  <url>
     <loc>${url.loc}</loc>
-    <lastmod>${today}</lastmod>
 ${url.images.map(src => `    <image:image><image:loc>${abs(src)}</image:loc></image:image>`).join("\n")}
   </url>`).join("\n")}
 </urlset>
@@ -859,13 +820,14 @@ function llms(pages) {
   };
   return `# ${BUSINESS.name}
 
-> ${BUSINESS.name} rents flower wall backdrops, white Chiavari chairs, dressed tables and cake stand plinths for parties and events in Dubai, UAE, with delivery, setup and collection included. Enquiries and bookings are by WhatsApp.
+> ${BUSINESS.name} rents flower wall backdrops, white Chiavari chairs, dressed tables and cake stand plinths for parties and events in Dubai, UAE, with setup and collection. Delivery charges depend on the area. Enquiries and bookings are by WhatsApp.
 
 - Website: ${SITE}
 - WhatsApp: ${BUSINESS.whatsappDisplay} (https://wa.me/${BUSINESS.whatsapp})
 - Instagram: ${SAME_AS}
 - Area served: Dubai, UAE. ${BUSINESS.deliveryRule}
 - Rental time: ${BUSINESS.rentalNote}
+- ${closure.MESSAGE} All dates and stock are subject to confirmation.
 
 ## Pages
 
@@ -923,7 +885,7 @@ ${TABLE_CLOTH.terms}
 1. Send an enquiry from the availability form (${SITE}#book). It opens WhatsApp.
 2. ${CONFIRMATION.quotation} ${TABLE_CLOTH.acceptance} ${BUSINESS.responseNote}
 3. ${CONFIRMATION.half} ${CONFIRMATION.full} ${TABLE_CLOTH.rule}
-4. ${CONFIRMATION.held} ${CONFIRMATION.weekend} Booking confirmation follows once that payment arrives.
+4. ${CONFIRMATION.held} ${CONFIRMATION.weekend}
 
 ## FAQ
 
@@ -970,15 +932,14 @@ function assertJson(html, label, faqs) {
     }
     const data = JSON.parse(block[1]);
     const graph = data["@graph"] || [data];
-    const business = graph.find(node => node["@type"] === "LocalBusiness");
+    const business = graph.find(node => node["@type"] === "Organization");
     if (label === SITE || label.startsWith("/")) {
-      if (!business) throw new Error(label + " missing LocalBusiness");
+      if (!business) throw new Error(label + " missing Organization");
       if (business.name !== BUSINESS.name) throw new Error("Bad business name");
       if (business.url !== SITE) throw new Error("Bad business url");
       if (business.telephone !== "+" + BUSINESS.whatsapp) throw new Error("Bad telephone");
       if (!JSON.stringify(business.areaServed).includes("Dubai")) throw new Error("areaServed must include Dubai");
       if (!business.sameAs.includes(SAME_AS)) throw new Error("Bad sameAs");
-      if (!String(business.priceRange).startsWith("AED ")) throw new Error("Bad priceRange");
     }
     walkOffers(graph);
     const products = [];
@@ -1022,53 +983,17 @@ function assertProductSnippet(product, where) {
   if (!offer || offer["@type"] !== "Offer" || Array.isArray(offer)) throw new Error(`${where} ${name} offers must be one Offer object`);
   if (typeof offer.price !== "number" || !ALLOWED_PRICES.has(offer.price)) throw new Error(`${where} ${name} price is not a site price`);
   if (offer.priceCurrency !== "AED") throw new Error(`${where} ${name} priceCurrency`);
-  if (offer.availability !== "https://schema.org/InStock") throw new Error(`${where} ${name} availability`);
   if (typeof offer.url !== "string" || !offer.url.startsWith("https://www.hellomayaevents.com/")) throw new Error(`${where} ${name} offer url`);
   if (offer.itemCondition !== "https://schema.org/UsedCondition") throw new Error(`${where} ${name} itemCondition`);
-  if (offer.validFrom !== PRICE_VALID_FROM) throw new Error(`${where} ${name} validFrom`);
-  if (offer.priceValidUntil !== PRICE_VALID_UNTIL) throw new Error(`${where} ${name} priceValidUntil`);
   if (!offer.seller || offer.seller.name !== BUSINESS.name) throw new Error(`${where} ${name} seller`);
-  assertMerchantOffer(offer, where, name);
+  assertRental(offer, where, name);
   if (product.review || product.aggregateRating || offer.review) throw new Error(`${where} ${name} must not invent a review`);
 }
 
-function assertMerchantOffer(offer, where, name) {
-  const terms = deliveryTerms();
-  const details = offer.shippingDetails;
-  if (!Array.isArray(details) || details.length !== 4) throw new Error(`${where} ${name} shippingDetails`);
-  const [free, nearby, central, far] = details;
-  for (const detail of details) {
-    if (detail["@type"] !== "OfferShippingDetails") throw new Error(`${where} ${name} shipping type`);
-    if (detail.deliveryTime) throw new Error(`${where} ${name} must not invent deliveryTime`);
-    const dest = detail.shippingDestination;
-    if (!dest || dest["@type"] !== "DefinedRegion" || dest.addressCountry !== "AE" || dest.addressRegion !== "Dubai") {
-      throw new Error(`${where} ${name} shippingDestination`);
-    }
-    if (!detail.shippingRate || detail.shippingRate["@type"] !== "MonetaryAmount" || detail.shippingRate.currency !== "AED") {
-      throw new Error(`${where} ${name} shippingRate`);
-    }
-  }
-  const expected = [
-    [free, "Local", 0],
-    [nearby, "Nearby", 150],
-    [central, "Central Dubai", 250],
-    [far, "Far side", 250],
-  ];
-  expected.forEach(([detail, zoneName, fee]) => {
-    if (detail.name !== `${zoneName}: AED ${fee}` || detail.shippingDestination.name !== zoneName || detail.shippingRate.value !== fee) {
-      throw new Error(`${where} ${name} ${zoneName} delivery rate`);
-    }
-  });
-  const policy = offer.hasMerchantReturnPolicy;
-  if (!policy || policy["@type"] !== "MerchantReturnPolicy" || policy.applicableCountry !== "AE") {
-    throw new Error(`${where} ${name} hasMerchantReturnPolicy`);
-  }
-  if (policy.returnFees !== "https://schema.org/FreeReturn") throw new Error(`${where} ${name} returnFees`);
-  if (policy.description !== `${COLLECTION_FEE_SENTENCE} ${COLLECTION_TIME_SENTENCE}`) {
-    throw new Error(`${where} ${name} return policy description`);
-  }
-  for (const key of ["returnPolicyCategory", "merchantReturnDays", "returnMethod", "returnShippingFeesAmount"]) {
-    if (policy[key]) throw new Error(`${where} ${name} must not invent ${key}`);
+function assertRental(offer, where, name) {
+  if (offer.availability || offer.priceValidUntil || offer.hasMerchantReturnPolicy ||
+      offer.businessFunction !== "http://purl.org/goodrelations/v1#LeaseOut") {
+    throw new Error(where + " misleading rental offer: " + name);
   }
 }
 
@@ -1077,7 +1002,7 @@ function walkOffers(node) {
   if (node["@type"] === "Offer") {
     if (node.priceCurrency !== "AED") throw new Error("Offer is not AED");
     if (!ALLOWED_PRICES.has(node.price)) throw new Error("Offer price is not a site price: " + node.price);
-    assertMerchantOffer(node, "offer", node.itemOffered && node.itemOffered.name || node.price);
+    assertRental(node, "offer", node.itemOffered && node.itemOffered.name || node.price);
   }
   for (const value of Object.values(node)) {
     if (Array.isArray(value)) value.forEach(walkOffers);
@@ -1127,16 +1052,26 @@ function assertHome(html) {
 
 /* ── build ── */
 fs.rmSync(OUT, { recursive: true, force: true });
+deliveryTerms();
 for (const rel of COPY) {
   if (!fs.existsSync(rel)) throw new Error(`Missing file: ${rel}`);
   fs.cpSync(rel, path.join(OUT, rel), { recursive: true });
 }
+// Refresh cached scripts and styles together when a public asset changes.
+function versionAssets(source) {
+  return source.replace(/(src|href)="(\/?(?:js|css)\/[\w-]+\.(?:js|css))"/g, (_, attr, url) => {
+    const file = fs.readFileSync(url.replace(/^\//, ""));
+    const rev = require("node:crypto").createHash("sha256").update(file).digest("hex").slice(0, 12);
+    return `${attr}="${url}?v=${rev}"`;
+  });
+}
+
 let html = fs.readFileSync("index.html", "utf8");
 html = prerender(html);
 if (!html.includes("<!-- structured-data -->")) throw new Error("structured-data marker missing from index.html");
 html = html.replace("<!-- structured-data -->", structuredData());
 assertHome(html);
-fs.writeFileSync(path.join(OUT, "index.html"), html);
+fs.writeFileSync(path.join(OUT, "index.html"), versionAssets(html));
 
 const pages = rentalPages();
 const titles = new Set([html.match(/<title>([^<]*)<\/title>/)[1]]);
@@ -1146,7 +1081,7 @@ for (const page of pages) {
   const pageHtml = pageDocument(page, html);
   assertPage(pageHtml, page);
   fs.mkdirSync(path.join(OUT, page.slug), { recursive: true });
-  fs.writeFileSync(path.join(OUT, page.slug, "index.html"), pageHtml);
+  fs.writeFileSync(path.join(OUT, page.slug, "index.html"), versionAssets(pageHtml));
 }
 
 const robotsTxt = robots();
@@ -1157,11 +1092,14 @@ if (!robotsTxt.includes("Sitemap: https://www.hellomayaevents.com/sitemap.xml"))
 }
 for (const loc of [SITE, ...pages.map(page => abs(page.path))]) {
   if (!sitemapXml.includes(`<loc>${loc}</loc>`)) throw new Error("sitemap missing " + loc);
-  if (!sitemapXml.includes("<lastmod>")) throw new Error("sitemap missing lastmod");
 }
 fs.writeFileSync(path.join(OUT, "robots.txt"), robotsTxt);
 fs.writeFileSync(path.join(OUT, "sitemap.xml"), sitemapXml);
 const llmsTxt = llms(pages);
+if (/14 January 2027|10 January 2027|schema.org\/InStock/.test(html + llmsTxt)) {
+  throw new Error("Stale dates or unverified availability");
+}
+if (!robotsTxt.includes("User-agent: OAI-SearchBot\nAllow: /")) throw new Error("Search access missing");
 if (!llmsTxt.includes(TABLE_CLOTH.terms)) throw new Error("llms.txt missing table cloth deposit");
 if (!llmsTxt.includes(TABLE_CLOTH.acceptance)) throw new Error("llms.txt missing PDF quotation requirement");
 fs.writeFileSync(path.join(OUT, "llms.txt"), llmsTxt);

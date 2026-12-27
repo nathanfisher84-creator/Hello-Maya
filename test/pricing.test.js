@@ -1,6 +1,6 @@
 /* Pricing regressions for the booking form and visualizer.
    A wall already inside The Photo Corner is not charged again.
-   A wall added to chairs or tables is the seating-order add-on.
+   A wall added to chairs or loose tables is the seating-order add-on.
    A wall on its own stays at the standalone price. */
 const assert = require("assert");
 const fs = require("fs");
@@ -75,7 +75,7 @@ assert.ok(BUSINESS.deliveryRule.includes("AED 250 for the far side of Dubai"));
 assert.ok(BUSINESS.minimumOrder.includes("AED 350"));
 assert.ok(BUSINESS.minimumOrder.includes("AED 500"));
 assert.ok(BUSINESS.wallOffer.includes("AED 395"));
-assert.ok(BUSINESS.wallOffer.includes("14 January 2027"));
+assert.ok(!/until|January/.test(BUSINESS.wallOffer));
 
 /* Photo Corner's included wall is not charged again. */
 const repro = quoteDesign("pkg-photo", { "wall-white": 1, "table-adult": 1 }, "nearby", false);
@@ -103,13 +103,13 @@ assert.strictEqual(quoteDesign(null, { "chair-adult": 2, "wall-blush": 1 }, "loc
 assert.strictEqual(quoteDesign(null, { "wall-white": 1 }, "local", false).total, 675);
 assert.strictEqual(quoteDesign(null, { "wall-white": 1, "wall-blush": 1 }, "local", false).total, 675 + 675);
 
-/* Second wall on Photo Corner is the add-on, and only after confirmation. */
+/* Photo Corner has no seating, so the other wall is full price, and only after confirmation. */
 const twoWalls = quoteDesign("pkg-photo", { "wall-blush": 1, "wall-white": 1, "table-adult": 1 }, "local", false);
 assert.strictEqual(twoWalls.total, 749);
 assert.strictEqual(twoWalls.unconfirmedWalls.length, 1);
-assert.strictEqual(twoWalls.unconfirmedWalls[0].amount, 395);
+assert.strictEqual(twoWalls.unconfirmedWalls[0].amount, 675);
 const twoWallsYes = quoteDesign("pkg-photo", { "wall-blush": 1, "wall-white": 1, "table-adult": 1 }, "local", true);
-assert.strictEqual(twoWallsYes.total, 749 + 395);
+assert.strictEqual(twoWallsYes.total, 749 + 675);
 assert.strictEqual(twoWallsYes.unconfirmedWalls.length, 0);
 
 const duplicate = quoteDesign("pkg-photo", { "wall-white": 2, "table-adult": 1 }, "local", true);
@@ -223,7 +223,7 @@ const built = fs.readFileSync("build.js", "utf8");
 const render = fs.readFileSync("js/render.js", "utf8");
 const sources = page + main + data + built + render;
 assert.ok(page.includes("packages--seating"));
-assert.ok(page.includes("A flower wall can be added to a seating order for AED 395 until 14 January 2027."));
+assert.ok(page.includes(BUSINESS.wallOffer));
 assert.ok(data.includes("There is a minimum order of AED 350 for delivery in Damac Hills 2"));
 assert.ok(page.includes("data-minimum-copy"));
 assert.ok(page.includes('id="deliveryZones"'));
@@ -259,3 +259,74 @@ assert.ok(!/\bNathan\b/.test(copy));
 assert.ok(!/\bAnne\b/.test(copy));
 
 console.log("pricing tests passed");
+
+const extrasQuote = (packageId, counts, location = "local", settings = 0) =>
+  buildQuote(catalog, {packageId, counts, location, settings});
+const party = extrasQuote("pkg-kids-8", {"chair-kids":8, "table-kids":2, "wall-blush":1});
+assert.strictEqual(party.rental, 775);
+assert.strictEqual(party.cloths, 4);
+assert.strictEqual(party.clothDeposit, 200);
+assert.strictEqual(party.review.length, 1);
+assert.match(party.review[0], /^4 × Kids' table/);
+assert.strictEqual(party.belowMinimum, false);
+assert.strictEqual(extrasQuote("pkg1", {"chair-adult":14}).rental, 559);
+assert.match(extrasQuote("pkg1", {"chair-adult":14}).review[0], /^30 ×/);
+assert.strictEqual(extrasQuote(null, {"chair-adult":30}).rental, 450);
+assert.strictEqual(extrasQuote(null, {"chair-adult":30}).review.length, 1);
+assert.strictEqual(extrasQuote("pkg1", {"chair-adult":9,"table-adult":1,"chair-kids":20,"table-kids":3,"cake-stand":4}).review.length, 0);
+assert.strictEqual(extrasQuote("pkg1", {"chair-adult":10,"table-adult":2,"chair-kids":21,"table-kids":4,"cake-stand":5}).review.length, 5);
+assert.strictEqual(extrasQuote("pkg3", {}, "local", 2).total, 899);
+assert.strictEqual(extrasQuote("pkg3", {}, "local", 2).review.length, 1);
+assert.strictEqual(extrasQuote(null, {"cake-stand":7}).belowMinimum, false);
+assert.strictEqual(extrasQuote(null, {"cake-stand":7},"nearby").belowMinimum, true);
+const exact = extrasQuote(null, {"cake-stand":10});
+const pay = (quote, day) => HelloMayaPricing.confirmationEstimate(quote,"2027-01-12","2027-01-"+day);
+assert.strictEqual(pay(party,19).amount,975);
+assert.strictEqual(pay(party,20).amount,587.5);
+assert.strictEqual(pay(exact,20).amount,500);
+assert.strictEqual(pay(extrasQuote(null, {"cake-stand":10}, "nearby"),20).amount,325);
+assert.strictEqual(pay(extrasQuote("pkg2",{},"nearby"),20),null);
+assert.strictEqual(pay(extrasQuote("pkg2",{},"unsure"),20),null);
+assert.strictEqual(quoteDesign("pkg-photo", {"chair-kids":1,"wall-blush":1,"wall-white":1},"local",true).total,749+10+395);
+console.log("stock, minimum and payment tests passed");
+
+// The Photo Corner cake table counts for linen, but only a separate table
+// or chairs activate the lower wall rate. Exercise both input modes.
+for (const [table, rental] of [["table-adult",470],["table-kids",450]]) {
+  const items = {[table]:1, "wall-white":1};
+  for (const q of [extrasQuote(null, items), quoteDesign(null, items, "local", false)]) {
+    assert.strictEqual(q.rental, rental);
+    assert.strictEqual(q.belowMinimum, false);
+    assert.strictEqual(q.clothDeposit, 50);
+    assert.strictEqual(pay(q,20).amount, rental + 50);
+  }
+  const nearby = extrasQuote(null, items, "nearby");
+  assert.strictEqual(nearby.total, rental + 150);
+  assert.strictEqual(nearby.belowMinimum, true);
+  assert.strictEqual(pay(nearby,20), null);
+}
+const photo = (counts, location = "local") => buildQuote(catalog, {
+  packageId:"pkg-photo", counts, location, wallColour:"wall-white", extraWallConfirmed:true
+});
+const both = {"wall-white":1, "wall-blush":1};
+for (const [extra, rental, security] of [
+  [{},1424,50], [{"table-adult":1},1219,100], [{"table-kids":1},1199,100],
+  [{"chair-adult":1},1159,50], [{"chair-kids":1},1154,50]
+]) {
+  const design = {...both,...extra, "table-adult":1+(extra["table-adult"]||0)};
+  const pending = quoteDesign("pkg-photo", design, "nearby", false);
+  assert.strictEqual(pending.unconfirmedWalls[0].amount, rental === 1424 ? 675 : 395);
+  for (const q of [photo({...both,...extra},"nearby"),quoteDesign("pkg-photo",design,"nearby",true)]) {
+    assert.strictEqual(q.rental, rental);
+    assert.strictEqual(q.total, rental+150);
+    assert.strictEqual(q.belowMinimum, false);
+    assert.strictEqual(q.clothDeposit, security);
+    assert.strictEqual(pay(q,19).amount, rental+150+security);
+    assert.strictEqual(pay(q,20).amount, (rental+150)/2+security);
+    assert.strictEqual(chargedWall(q).length,1);
+  }
+}
+assert.strictEqual(photo({"wall-white":2}).rental,749);
+assert.strictEqual(photo({"wall-blush":2}).rental,1424);
+assert.strictEqual(extrasQuote(null, {...both, "table-kids":1}).rental,845);
+console.log("loose tables, Photo Corner, wall colours, delivery and confirmation passed");

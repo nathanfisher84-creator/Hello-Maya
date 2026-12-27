@@ -390,3 +390,71 @@ form label.reviews__star{display:inline-flex;position:relative;margin:0;text-tra
 .admin-status.is-error{color:var(--rose-deep)}
 .admin-empty{color:var(--ink-soft);font-size:.95rem}
 
+
+/* Enquiries and responsive navigation */
+:root{--gold:#805e32;--ink-soft:#65545d;--wa:#116638}
+.btn--solid{background:var(--rose-deep)}
+.btn--solid:hover{background:#68243c}
+html{scroll-padding-top:6.5rem}
+.nav__logo{white-space:nowrap}
+.nav__links{max-height:calc(100dvh - 5rem);overflow-y:auto}
+.hero-rates{margin-top:1.3rem;font-size:1rem}
+.minimum-link,.booking-links a,.continue{color:var(--rose-deep);font-weight:500;text-decoration:underline;text-underline-offset:.2em}
+.minimum-link{display:inline-block;margin-top:.45rem;font-size:.92rem}
+.home-hero{padding-block:clamp(2rem,5vw,5rem)}
+.hero__actions{gap:.65rem}
+.booking-links{text-align:center;margin:1.3rem auto}
+.continue{display:block;padding:.9rem 1rem;border-radius:.65rem;background:var(--bg-2);margin-block:.75rem}
+.bk-qty button{width:40px;height:40px}
+.bk-qty input{width:45px;font-size:1rem}
+#settings{padding:.55rem;width:5rem;font:inherit}
+.booking__summary li,.booking__summary .total{gap:.65rem}
+.booking__summary li span:last-child,.booking__summary .total span:last-child{white-space:nowrap}
+.booking__summary p{margin-top:.6rem}
+.booking__items,.booking__form,.field-row label,.booking,.hero__inner,.hero__img{min-width:0}
+.nav__cta,.nav__burger{min-height:44px}
+@media(max-width:1300px) and (min-width:1181px){
+  .nav{gap:.8rem;padding-inline:1rem}
+  .nav__links{font-size:.68rem;gap:.65rem}
+}
+@media(max-width:960px){
+  .nav__ig,.wa-float{display:none}
+  .nav{gap:.65rem;padding:.6rem 1rem}
+  .nav__cta{margin-left:auto;font-size:.66rem}
+  .nav__burger{margin-left:0;min-width:40px;align-items:center}
+  .hero{gap:1.25rem}
+  .hero__img img{height:clamp(160px,27svh,285px);object-position:50% 68%;border-radius:48% 48% 12px 12px / 35% 35% 12px 12px}
+  .hero__sub{margin:.7rem 0 1rem;font-size:1rem;line-height:1.45;font-weight:400}
+  .hero__eyebrow{margin-bottom:.55rem;letter-spacing:.25em}
+  .hero-rates{margin-top:.9rem}
+}
+@media(max-width:640px){
+  .hero,.home-hero{padding-block:1rem 2rem}
+  .hero h1{font-size:clamp(2rem,9.8vw,2.6rem)}
+  .hero__actions .btn{padding:.8rem .7rem;font-size:.66rem;letter-spacing:.06em;min-height:44px}
+  .booking__items,.booking__form,.booking__summary{padding:1rem}
+  .bk-row{flex-wrap:wrap}
+  .bk-row__info{flex-basis:100%}
+  .booking input,.booking select,.booking textarea{font-size:1rem}
+  .booking__form .btn{padding-inline:.5rem;letter-spacing:.06em}
+  .minimum-link,.hero-rates{font-size:.9rem}
+}
+.footer__brand span{color:#e2c699}
+.nav__burger{justify-content:center}
+.hero-rates strong{white-space:nowrap}
+.minimum-link{text-decoration:none;font-size:.92rem}
+.minimum-link span{display:block;color:var(--ink-soft);font-size:.85rem}
+.minimum-link strong,.hero-rates a{text-decoration:underline;text-underline-offset:3px}
+#book,#terms,#children,#packages,#flowerwalls,#cakestands,#visualizer,#faq,#services,#instagram,#reviews{scroll-margin-top:0}
+#book,#packages{padding-top:2rem}
+#book .section__sub,#packages .section__sub{margin-bottom:1.25rem}
+#book .booking__notice.closure{max-width:44rem;margin-inline:auto}
+@media(max-width:640px){
+  .hero-rates{font-size:.85rem}
+  .hero__actions .btn{flex-grow:1}
+}
+.file-access{position:absolute;width:1px;height:1px;opacity:0}
+.viz__upload:focus-within,.viz__relink:focus-within,canvas:focus-visible{outline:3px solid var(--rose-deep);outline-offset:3px}
+.rate-line{margin-top:1rem;color:var(--rose-deep);font-weight:500}
+.contact-link{display:inline-block;padding:.4rem .8rem}
+#delivery .section__sub{margin-bottom:1rem}

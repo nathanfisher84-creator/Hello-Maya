@@ -2,8 +2,8 @@
    Package inclusions are credited before anything is charged.
    A flower wall inside a package is not billed again. A further wall is an
    add-on only after the customer confirms. addonPrice applies when the order
-   includes chairs or tables, including a second wall. A wall with no chairs
-   or tables stays at the catalogue price.
+   includes seating or a loose table. Photo Corner’s cake table alone
+   does not qualify a second wall for the add-on price.
    Each adult or children's table counts as one table cloth. The refundable
    cloth deposit is returned on its own and is not added to the rental total. */
 (function (root) {
@@ -24,7 +24,9 @@
 
   function orderHasSeating(pkg, counts, items) {
     const includes = (pkg && pkg.includes) || {};
-    const seated = ["chair-adult", "chair-kids", "table-adult", "table-kids"];
+    // Package tables are credited before this check. The Photo Corner cake
+    // table alone is not seating. Any loose adult or child table qualifies.
+    const seated = ["chair-adult", "chair-kids"];
     if (seated.some(id => (includes[id] || 0) > 0)) return true;
     return (items || []).some(item => {
       if (item.unit !== "chair" && item.unit !== "table") return false;
@@ -158,9 +160,10 @@
       }
       const quote = buildQuote(catalog, {
         packageId: selection.packageId,
+        settings: selection.settings,
         counts,
         countMode: "extras",
-        wallColour: selection.wallColour || plan.wallColour,
+        wallColour: plan.wallColour || selection.wallColour,
         location: selection.location,
         extraWallConfirmed: !!selection.extraWallConfirmed,
       });
@@ -186,7 +189,9 @@
 
     const seatingOrder = orderHasSeating(pkg, selection.counts, catalog.items);
     catalog.items.forEach(item => {
-      const qty = selection.counts[item.id] || 0;
+      const requested = selection.counts[item.id] || 0;
+      const includedColour = wallCredit(pkg) && item.id === selection.wallColour;
+      const qty = isWallItem(item) ? Math.min(requested, includedColour ? 0 : 1) : requested;
       if (qty <= 0) return;
       const additionalWall = isWallItem(item) && wallCredit(pkg) > 0;
       const unit = wallUnitPrice(item, seatingOrder);
@@ -198,12 +203,21 @@
       });
     });
 
+    const review = [];
+    for (const item of catalog.items) {
+      const requested = (pkg?.includes[item.id] || 0) + (selection.counts[item.id] || 0);
+      if (requested > item.owned) review.push(requested + " × " + item.name);
+    }
+    const settings = selection.settings || 0;
+    if (settings) lines.push({ label: settings + " × extra adult place setting", amount: settings * TABLEWARE_PER_GUEST, kind: "item" });
+    if (settings || pkg?.id === "pkg3") review.push("adult tableware");
     const zone = zoneFor(catalog, selection.location);
     const delivery = zone ? zone.fee : 0;
     const rental = lines.reduce((sum, line) => sum + line.amount, 0);
     const minimum = zone ? zone.minimum : 0;
     const cloth = clothDepositFor(pkg, selection.counts);
     return {
+      review,
       lines,
       delivery,
       rental,
@@ -218,7 +232,15 @@
     };
   }
 
-  const api = { buildQuote, designToExtras, isWallItem, wallCredit, wallUnitPrice, orderHasSeating, tableClothCount };
+  // ISO calendar dates, independent of the visitor's clock and daylight saving.
+  function confirmationEstimate(quote, today, eventDate) {
+    if (!quote.zone || quote.belowMinimum || !eventDate || eventDate < today) return null;
+    const days = (Date.parse(eventDate) - Date.parse(today)) / 86400000;
+    const half = days > 7 && quote.total > 500;
+    return { half, amount: quote.total * (half ? 0.5 : 1) + quote.clothDeposit };
+  }
+
+  const api = { confirmationEstimate, buildQuote, designToExtras, isWallItem, wallCredit, wallUnitPrice, orderHasSeating, tableClothCount };
   root.HelloMayaPricing = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -15,8 +15,8 @@ const BUSINESS = {
   /* Short form for price cards. Must say the same thing as deliveryRule. */
   deliveryShort: "Delivery is free in Damac Hills 2, AED 150 for nearby communities, AED 250 for central Dubai, and AED 250 for the far side of Dubai. That fee covers one delivery and one collection.",
   minimumOrder: "There is a minimum order of AED 350 for delivery in Damac Hills 2, and AED 500 for delivery elsewhere in Dubai. That minimum is the rental total before delivery.",
-  wallOffer: "A flower wall can be added to a seating order for AED 395 until 14 January 2027. A wall on its own stays AED 675.",
-  outsideDubai: "Bookings outside Dubai are not accepted.",
+  wallOffer: "Flower walls are AED 395 each with adult or children’s chairs or tables, or AED 675 each on their own. The included Photo Corner table does not qualify by itself. Up to two walls, one Blush Pink and one White Rose Garden, subject to availability.",
+  outsideDubai: "Dubai delivery only. No self-pickup. We confirm the delivery zone from your community.",
   site: "https://www.hellomayaevents.com/",
   area: ["Dubai", "Damac Hills 2"],
   rentalNote: "Up to 8 hours of rental, starting once setup is complete.",
@@ -181,7 +181,7 @@ const ITEMS = [
     max: 1,
     vizKey: "wallBlush",
     spaceNote: SPACE.flowerWall,
-    detail: "Dusty rose and mauve blooms. One Blush Pink wall is available.",
+    detail: "Dusty rose and mauve blooms. One Blush Pink wall is in our collection.",
   },
   {
     id: "wall-white",
@@ -192,50 +192,55 @@ const ITEMS = [
     max: 1,
     vizKey: "wallWhite",
     spaceNote: SPACE.flowerWall,
-    detail: "Ivory roses with soft pink and greenery. One White Rose Garden wall is available.",
+    detail: "Ivory roses with soft pink and greenery. One White Rose Garden wall is in our collection.",
   },
   {
     id: "table-adult",
+    owned: 3,
     name: "Rectangle table + white cover",
     price: 75,
     unit: "table",
-    max: 20,
+    max: 1000,
     vizKey: "table",
     spaceNote: SPACE.tableAdult,
   },
   {
     id: "chair-adult",
+    owned: 25,
     name: "White Chiavari chair (adult)",
     price: 15,
     unit: "chair",
-    max: 100,
+    max: 1000,
     vizKey: "chair",
     detail: "Classic white Chiavari with a cushioned seat.",
   },
   {
     id: "table-kids",
+    owned: 3,
     name: "Kids' table + cover",
     price: 55,
     unit: "table",
-    max: 20,
+    max: 1000,
     vizKey: "kidsTable",
     spaceNote: SPACE.tableKids,
   },
   {
     id: "chair-kids",
+    owned: 20,
     name: "Kids' Chiavari chair",
     price: 10,
     unit: "chair",
-    max: 100,
+    max: 1000,
     vizKey: "kidsChair",
     detail: "Child-sized white Chiavari chair, without a seat cushion.",
   },
   {
     id: "cake-stand",
+    owned: 4,
     name: "Cake stand / cylinder plinth",
     price: 50,
     unit: "plinth",
-    max: 20,
+    max: 1000,
     vizKey: "cakeStand",
     spaceNote: SPACE.cakeStand,
     detail: "White pleated cylinder plinth with a clear round top, for cakes, desserts and displays. Not included in any collection. Tell us the heights you need.",
@@ -265,18 +270,18 @@ const TABLE_DECOR_NOTE = "Décor is the runners, florals and finishing touches f
 const PLACE_SETTINGS = "Dinner and dessert plates, cutlery, wine cups, and napkins with rings, set for this collection's 16 chairs.";
 const PLACE_SETTINGS_NOTE = "Place settings follow the 16 chairs already in the collection. Need more covers, or a different mix? Ask in the enquiry and we will quote them. Materials are the plates, cutlery, cups and ringed napkins we already style with — exact pieces are confirmed on the quote.";
 const WALL_LINE = "One flower wall, Blush Pink or White Rose Garden";
-const WALL_PACKAGE_NOTE = "The wall included here is one backdrop, in the colour you choose. A second wall is not included. A second wall is AED 395 until 14 January 2027, when both colours are free.";
+const WALL_PACKAGE_NOTE = "The wall included here is one backdrop, in the colour you choose. A second wall is not included. If the other colour is available, it costs AED 675, or AED 395 if you add adult or children’s chairs or tables.";
 const TABLEWARE_PER_GUEST = 25;
 const TABLEWARE_NOTE = "Tableware is AED 25 a guest for the 16 chairs in this collection.";
 
 /* How a date is confirmed. A wall on its own stays AED 675.
-   addonPrice applies when the order includes chairs or tables. */
+   addonPrice applies when the order includes chairs or loose tables. */
 const CONFIRMATION = {
-  quotation: "We reply with a PDF quotation that confirms the date, the price, and any extras.",
-  half: "50% deposit to confirm if the event is more than 7 days away and the total is over AED 500. The balance is due on or before delivery.",
-  full: "Full payment to confirm if the event is 7 days away or less, or the total is AED 500 or under.",
-  weekend: "Friday, Saturday and Sunday dates are not held for more than 24 hours without that confirmation payment.",
-  held: "The date is held once we receive the amount due to confirm.",
+  quotation: "We check your request and send a PDF quotation with delivery and any extras.",
+  half: "Pay 50% of rental plus delivery when their combined total exceeds AED 500 and the event is more than 7 days away. The balance is due on or before delivery.",
+  full: "Otherwise pay rental and delivery in full. Add the full refundable cloth deposit in either case.",
+  weekend: "An enquiry or quotation does not hold a date.",
+  held: "The team must verify stock, the date and payment before confirming your booking.",
   cancel: "Cancel 7 or more days before the event and the confirmation payment is refunded in full. Cancel within 7 days and 50% of the confirmed quote is retained (if you paid in full, the other 50% is refunded). Cancel within 48 hours of the event, or on the day, and the full confirmed quote is payable if we cannot rebook the same pieces.",
 };
 
@@ -525,6 +530,10 @@ const FAQ = (() => {
     {
       q: "Is there a deposit on the table cloth?",
       a: TABLE_CLOTH.terms,
+    },
+    {
+      q: "Can I request extra furniture or tableware?",
+      a: "Yes. Extra adult place settings are AED 25 each. Tell us how many you need. We check bookings, returns and condition before confirming stock. Larger requests may need sourcing and a revised price.",
     },
     {
       q: "What party packages do you offer?",
