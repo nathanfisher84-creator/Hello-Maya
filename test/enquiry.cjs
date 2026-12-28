@@ -20,6 +20,16 @@ const base = process.env.SITE_URL || "http://127.0.0.1:3312/";
       await page.focus("#guide summary");
       await page.keyboard.press("Enter");
       for (const [query, answer] of [
+        ["Can I cancel my booking?", /cancellation policy.*48 hours/is],
+        ["Is the tablecloth deposit refundable if I cancel?", /cancellation policy.*ask our team.*table cloth deposit/is],
+        ["Is the tablecloth deposit refundable?", /AED 50.*undamaged/s],
+        ["Can I book for 10 January?", /12 January 2027.*does not confirm availability/s],
+        ["Is 2027-01-12 available?", /12 January 2027.*does not confirm availability/s],
+        ["How much is an order for four kids in Downtown Dubai?", /^No matching/],
+        ["Do you rent balloons in Dubai?", /^No matching/],
+        ["Signature", /party packages.*Signature.*849/s],
+        ["What's included in the Signature package?", /party packages.*Signature.*849/s],
+        ["Balloons", /^No matching/],
         ["Current offer", /395/], ["Kids", /95/], ["Delivery", /150/],
         ["Date undecided", /preliminary/], ["Cloth deposit", /50/], ["unrelated", /No matching/],
       ]) {
@@ -71,6 +81,21 @@ const base = process.env.SITE_URL || "http://127.0.0.1:3312/";
       await page.fill("#bkPhone", "bad");
       assert.equal(await draft(), "");
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      for (const path of ["", "flower-walls/", "tables/", "chiavari-chairs/", "cake-stands/", "kids-party-rentals/"]) {
+        await page.goto(base + path);
+        await page.click("#guide summary");
+        await page.fill("#guide input", "Cancelling my booking");
+        await page.keyboard.press("Enter");
+        assert.match(await page.innerText("#guide [role=status]"), /cancellation policy.*48 hours/is);
+        await page.fill("#guide input", "Can I book for 12 Jan?");
+        for (const [utc, active] of [["2027-01-11T19:59:59Z", true], ["2027-01-11T20:00:00Z", false]]) {
+          await page.clock.setFixedTime(new Date(utc));
+          await page.keyboard.press("Enter");
+          const answer = await page.innerText("#guide [role=status]");
+          assert.equal(answer.includes("12 January 2027"), active, path);
+          assert.match(answer, /does not confirm availability or hold a date/);
+        }
+      }
       assert.deepEqual(errors, []);
       console.log(width, "FAQ, enquiry validation and sandbox drafts passed");
       await page.close();

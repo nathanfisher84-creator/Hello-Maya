@@ -1073,6 +1073,7 @@ function versionAssets(source) {
   const topics = home ? ["Current offer", "Kids", "Delivery", "Date undecided", "Cloth deposit"] : ["Delivery", "Date undecided"];
   source = source.replace("</head>", `<link rel="service-desc" href="/.well-known/openapi.json" type="application/json">
 <link rel="alternate" href="/catalogue.json" type="application/json" title="Public rental catalogue">
+${home ? "" : '<script src="/js/closure.js" defer></script>'}
 <script src="/js/guide.js" defer></script>
 </head>`).replace("<!-- guide -->", `<details id="guide" hidden>
     <summary>Quick answers · search these FAQs</summary>
@@ -1103,6 +1104,7 @@ const pages = rentalPages();
 for (const page of pages) {
   if (!["flower-walls", "cake-stands"].includes(page.slug)) page.faqs.push(FAQ.find(f => f.a.startsWith(BUSINESS.wallOffer)));
   page.faqs.push(FAQ.find(f => f.q.includes("date or time undecided")));
+  page.faqs.push(FAQ.find(f => f.a === CONFIRMATION.cancel));
   if (page.slug === "tables") page.faqs.push(FAQ.find(f => f.q.includes("deliver across")));
 }
 const titles = new Set([html.match(/<title>([^<]*)<\/title>/)[1]]);
