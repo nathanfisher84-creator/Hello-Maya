@@ -54,6 +54,7 @@ function prerender(html) {
   html = fillAttr(html, "data-delivery-copy", BUSINESS.deliveryRule);
   html = fillAttr(html, "data-minimum-copy", BUSINESS.minimumOrder);
   html = fillAttr(html, "data-rental-copy", BUSINESS.rentalNote);
+  html = fillAttr(html, "data-wall-copy", BUSINESS.wallOffer);
   html = fillAttr(html, "data-response-copy", BUSINESS.responseNote);
   html = fillAttr(html, "data-cloth-deposit", TABLE_CLOTH.public);
   html = fillId(html, "heroFromPrice", R.AED(R.adultFrom()));
@@ -352,7 +353,7 @@ function rentalPages() {
   const gathering = pkgById("pkg-kids-4");
   const celebration = pkgById("pkg-kids-8");
   const seating = [essentials, styled, signature];
-  const book = `Check availability on this site. The form opens WhatsApp with your enquiry. ${CONFIRMATION.quotation} ${TABLE_CLOTH.public} ${CONFIRMATION.half} ${CONFIRMATION.full} ${CONFIRMATION.weekend} ${CONFIRMATION.held}`;
+  const book = `${BUSINESS.responseNote} Check availability on this site. The form opens WhatsApp with your enquiry. ${CONFIRMATION.quotation} ${TABLE_CLOTH.public} ${CONFIRMATION.half} ${CONFIRMATION.full} ${CONFIRMATION.weekend} ${CONFIRMATION.held}`;
 
   const flowerFaqs = [
     {
@@ -744,6 +745,7 @@ ${header}
     <p class="rate-line">${esc(page.rate)}</p>
     ${page.main}
     <p class="hero-rates"><a class="minimum-link" href="/#delivery">Rental minimums before delivery →</a><br>AED 350 in Damac Hills 2 · AED 500 elsewhere</p>
+    <p class="field-help">${esc(BUSINESS.responseNote)} Availability is checked by our team.</p>
     <a class="continue contact-link" href="https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent("Hi Hello Maya! Could you check availability for " + page.h1 + "?")}" target="_blank" rel="noopener">Ask on WhatsApp</a>
   </div>
   <div class="hero__img">
@@ -758,6 +760,7 @@ ${header}
 <section class="section section--tint" id="faq">
   <p class="section__eyebrow">Questions</p>
   <h2 class="section__title">Frequently asked questions</h2>
+  <!-- guide -->
   <div class="faq">
     ${faqHtml(page.faqs)}
   </div>
@@ -828,6 +831,12 @@ function llms(pages) {
 - Area served: Dubai, UAE. ${BUSINESS.deliveryRule}
 - Rental time: ${BUSINESS.rentalNote}
 - ${closure.MESSAGE} All dates and stock are subject to confirmation.
+
+## Read-only public information
+
+- Catalogue, terms and FAQs: ${SITE}catalogue.json
+- OpenAPI description: ${SITE}.well-known/openapi.json
+- Preliminary enquiries: ${SITE}#book (date and time optional). No live availability, quotes or reservations via API.
 
 ## Pages
 
@@ -1059,6 +1068,23 @@ for (const rel of COPY) {
 }
 // Refresh cached scripts and styles together when a public asset changes.
 function versionAssets(source) {
+  const home = source.includes('id="bookingForm"');
+  const book = home ? "#book" : "/#book";
+  const topics = home ? ["Current offer", "Kids", "Delivery", "Date undecided", "Cloth deposit"] : ["Delivery", "Date undecided"];
+  source = source.replace("</head>", `<link rel="service-desc" href="/.well-known/openapi.json" type="application/json">
+<link rel="alternate" href="/catalogue.json" type="application/json" title="Public rental catalogue">
+<script src="/js/guide.js" defer></script>
+</head>`).replace("<!-- guide -->", `<details id="guide" hidden>
+    <summary>Quick answers · search these FAQs</summary>
+    <form autocomplete="off">
+      <label>Ask about rentals<input type="search" maxlength="120" placeholder="Try a topic or question"></label>
+      <button class="btn btn--solid" type="submit">Find answer</button>
+    </form>
+    ${topics.map(topic => `<button data-topic type="button">${topic}</button>`).join(" ")}
+    <p role="status"></p>
+    <p>Search stays on this page. For a quotation, <a href="${book}">enquire via WhatsApp</a>.</p>
+  </details>`);
+
   return source.replace(/(src|href)="(\/?(?:js|css)\/[\w-]+\.(?:js|css))"/g, (_, attr, url) => {
     const file = fs.readFileSync(url.replace(/^\//, ""));
     const rev = require("node:crypto").createHash("sha256").update(file).digest("hex").slice(0, 12);
@@ -1074,6 +1100,11 @@ assertHome(html);
 fs.writeFileSync(path.join(OUT, "index.html"), versionAssets(html));
 
 const pages = rentalPages();
+for (const page of pages) {
+  if (!["flower-walls", "cake-stands"].includes(page.slug)) page.faqs.push(FAQ.find(f => f.a.startsWith(BUSINESS.wallOffer)));
+  page.faqs.push(FAQ.find(f => f.q.includes("date or time undecided")));
+  if (page.slug === "tables") page.faqs.push(FAQ.find(f => f.q.includes("deliver across")));
+}
 const titles = new Set([html.match(/<title>([^<]*)<\/title>/)[1]]);
 for (const page of pages) {
   if (titles.has(page.title)) throw new Error("Duplicate title: " + page.title);
@@ -1105,3 +1136,50 @@ if (!llmsTxt.includes(TABLE_CLOTH.acceptance)) throw new Error("llms.txt missing
 fs.writeFileSync(path.join(OUT, "llms.txt"), llmsTxt);
 console.log("Built to", OUT);
 console.log(pages.map(page => abs(page.path)).join("\n"));
+
+// Public projection only. Never serialize raw inventory, booking or contact objects.
+const catalogue = {
+  currency: "AED",
+  enquiry: SITE + "#book",
+  earliestNewEventDate: closure.FIRST,
+  response: BUSINESS.responseNote,
+  conditions: [BUSINESS.rentalNote, BUSINESS.minimumOrder, BUSINESS.outsideDubai,
+    CONFIRMATION.weekend, CONFIRMATION.held, TABLE_CLOTH.terms],
+  flowerWallOffer: BUSINESS.wallOffer,
+  refundablePerSuppliedCloth: TABLE_CLOTH.perCloth,
+  adultPlaceSetting: TABLEWARE_PER_GUEST,
+  items: ITEMS.map(({ name, unit, price, addonPrice }) => ({ name, unit, price, addonPrice })),
+  packages: livePackages().map(({ name, price, items }) => ({ name, price, contents: items.map(strip) })),
+  delivery: DELIVERY_ZONES.map(({ id, name, fee, minimum }) => ({
+    zone: id === "local" ? "Damac Hills 2" : name, fee, minimumRental: minimum
+  })),
+  faq: FAQ.map(({q, a}) => ({ question: q, answer: strip(a) })),
+};
+const money = { type: "integer", minimum: 0, description: "AED" };
+const string = { type: "string" };
+const list = items => ({ type: "array", items });
+const record = properties => ({ type: "object", properties });
+const schema = record({
+  currency: string, enquiry: { type: "string", format: "uri" },
+  earliestNewEventDate: { type: "string", format: "date" }, response: string,
+  conditions: list(string), flowerWallOffer: string, refundablePerSuppliedCloth: money,
+  adultPlaceSetting: money,
+  items: list(record({ name: string, unit: string, price: money, addonPrice: money })),
+  packages: list(record({ name: string, price: money, contents: list(string) })),
+  delivery: list(record({ zone: string, fee: money, minimumRental: money })),
+  faq: list(record({ question: string, answer: string })),
+});
+const spec = {
+  openapi: "3.1.0",
+  info: { title: BUSINESS.name + " public rentals", version: "1.0.0",
+    description: "Read-only Dubai rental estimates. No live availability. Direct people to the enquiry URL for a team check." },
+  servers: [{ url: SITE.slice(0, -1) }],
+  paths: { "/catalogue.json": { get: {
+    operationId: "getRentalCatalogue",
+    summary: "Read public prices, conditions and FAQs",
+    responses: { "200": { description: "Public catalogue", content: { "application/json": { schema } } } },
+  } } },
+};
+fs.mkdirSync(path.join(OUT, ".well-known"), { recursive: true });
+fs.writeFileSync(path.join(OUT, ".well-known/openapi.json"), JSON.stringify(spec));
+fs.writeFileSync(path.join(OUT, "catalogue.json"), JSON.stringify(catalogue));

@@ -15,7 +15,7 @@ const BUSINESS = {
   /* Short form for price cards. Must say the same thing as deliveryRule. */
   deliveryShort: "Delivery is free in Damac Hills 2, AED 150 for nearby communities, AED 250 for central Dubai, and AED 250 for the far side of Dubai. That fee covers one delivery and one collection.",
   minimumOrder: "There is a minimum order of AED 350 for delivery in Damac Hills 2, and AED 500 for delivery elsewhere in Dubai. That minimum is the rental total before delivery.",
-  wallOffer: "Flower walls are AED 395 each with adult or children’s chairs or tables, or AED 675 each on their own. The included Photo Corner table does not qualify by itself. Up to two walls, one Blush Pink and one White Rose Garden, subject to availability.",
+  wallOffer: "Our ongoing flower wall offer is AED 395 per wall with a seating package or even one separately selected adult or children’s chair or table. Standalone walls are AED 675 each. The included Photo Corner table does not qualify by itself. Up to two walls, one Blush Pink and one White Rose Garden, subject to availability.",
   outsideDubai: "Dubai delivery only. No self-pickup. We confirm the delivery zone from your community.",
   site: "https://www.hellomayaevents.com/",
   area: ["Dubai", "Damac Hills 2"],
@@ -277,9 +277,9 @@ const TABLEWARE_NOTE = "Tableware is AED 25 a guest for the 16 chairs in this co
 /* How a date is confirmed. A wall on its own stays AED 675.
    addonPrice applies when the order includes chairs or loose tables. */
 const CONFIRMATION = {
-  quotation: "We check your request and send a PDF quotation with delivery and any extras.",
+  quotation: "Once the details are agreed, we check availability and send a PDF quotation with delivery and any extras.",
   half: "Pay 50% of rental plus delivery when their combined total exceeds AED 500 and the event is more than 7 days away. The balance is due on or before delivery.",
-  full: "Otherwise pay rental and delivery in full. Add the full refundable cloth deposit in either case.",
+  full: "Otherwise pay rental and delivery in full. Add the full refundable cloth deposit for any cloths we supply.",
   weekend: "An enquiry or quotation does not hold a date.",
   held: "The team must verify stock, the date and payment before confirming your booking.",
   cancel: "Cancel 7 or more days before the event and the confirmation payment is refunded in full. Cancel within 7 days and 50% of the confirmed quote is retained (if you paid in full, the other 50% is refunded). Cancel within 48 hours of the event, or on the day, and the full confirmed quote is payable if we cannot rebook the same pieces.",
@@ -290,9 +290,9 @@ const CONFIRMATION = {
 const TABLE_CLOTH = {
   perCloth: 50,
   effective: "21 November 2026",
-  summary: "From 21 November 2026, every new order includes a refundable table cloth deposit of AED 50 per table cloth, including kids' table covers. The deposit does not apply to cake stand plinths.",
+  summary: "From 21 November 2026, a refundable deposit of AED 50 per table cloth applies only when we supply the linen, including kids' table covers. The deposit does not apply to cake stand plinths.",
   separate: "It is shown separately from the rental total, paid with the confirmation payment, and refunded in full when the table cloths come back undamaged.",
-  acceptance: "Orders are accepted only against a PDF quotation and with the table cloth deposit.",
+  acceptance: "Orders are accepted only against a PDF quotation and, when we supply table cloths, the refundable deposit.",
 };
 TABLE_CLOTH.rule = `${TABLE_CLOTH.summary} ${TABLE_CLOTH.separate}`;
 TABLE_CLOTH.public = `${TABLE_CLOTH.rule} ${TABLE_CLOTH.acceptance}`;
@@ -470,7 +470,7 @@ const POLICY = {
     },
     {
       title: "Confirmation payment",
-      body: `${CONFIRMATION.half} ${CONFIRMATION.full} The confirmation payment includes the refundable table cloth deposit.`,
+      body: `${CONFIRMATION.half} ${CONFIRMATION.full} The confirmation payment includes any applicable table cloth deposit.`,
     },
     {
       title: "Table cloth deposit",
@@ -515,6 +515,14 @@ const FAQ = (() => {
   };
   const wallAddon = ITEMS.find(i => i.id === "wall-blush").addonPrice;
   return [
+    {
+      q: "Can I enquire with a date or time undecided, and when will you reply?",
+      a: "Yes. Leave the date or time blank or share a month, time preference or guest range. With dates or times undecided, this is a preliminary enquiry only. We check availability personally. " + CONFIRMATION.weekend + " " + BUSINESS.responseNote,
+    },
+    {
+      q: "What is the current flower wall offer?",
+      a: BUSINESS.wallOffer + " " + BUSINESS.minimumOrder,
+    },
     {
       q: "How much does it cost to rent a flower wall in Dubai?",
       a: `Our flower walls are ${aed(price("wall-blush"))} each on their own, with setup included. We have two: Blush Pink and White Rose Garden. ${BUSINESS.wallOffer} The Photo Corner (${aed(pkg("pkg-photo").price)}) is one wall and one covered table.`,

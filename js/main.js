@@ -17,6 +17,9 @@
   document.querySelectorAll("[data-rental-copy]").forEach(el => {
     el.textContent = BUSINESS.rentalNote;
   });
+  document.querySelectorAll("[data-wall-copy]").forEach(el => {
+    el.textContent = BUSINESS.wallOffer;
+  });
   document.querySelectorAll("[data-response-copy]").forEach(el => {
     el.textContent = BUSINESS.responseNote;
   });
@@ -463,6 +466,49 @@
   }
 
   const dateInput = $("#bkDate");
+  const timeInput = $("#bkTime");
+  const month = $("#bkMonth");
+  const period = $("#bkPeriod");
+  const preliminary = () => dateInput.disabled || timeInput.disabled || !dateInput.value || !timeInput.value;
+
+  function syncPreferences() {
+    for (const [toggle, exact, preference] of [
+      [$("#dateFlexible"), dateInput, month],
+      [$("#timeFlexible"), timeInput, period],
+    ]) {
+      exact.disabled = exact.parentElement.hidden = toggle.checked;
+      preference.disabled = preference.parentElement.hidden = !toggle.checked;
+    }
+    syncClosureDate();
+  }
+
+  function refreshMonths(min) {
+    if (month.dataset.min === min) return;
+    month.dataset.min = min;
+    const previous = month.value;
+    month.options.length = 1;
+    const start = new Date(min + "T00:00:00Z");
+    const format = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+    for (let i = 0; i < 24; i++) {
+      const first = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + i, 1));
+      const label = format.format(first) + (!i && start.getUTCDate() > 1 ? " (from " + start.getUTCDate() + ")" : "");
+      month.add(new Option(label, first.toISOString().slice(0, 7)));
+    }
+    month.value = previous;
+    if (month.selectedIndex < 0) month.selectedIndex = 0;
+  }
+
+  function validateContact() {
+    const guests = $("#bkGuests");
+    const range = guests.value.trim().match(/^([1-9]\d{0,8})(?:\s*[-–]\s*([1-9]\d{0,8}))?$/);
+    const invalid = guests.value && (!range || (range[2] && Number(range[2]) < Number(range[1])));
+    guests.setCustomValidity(invalid ? "Enter a positive guest count or an increasing range, for example 15–20." : "");
+    const phone = $("#bkPhone");
+    const digits = phone.value.replace(/[^0-9٠-٩۰-۹]/g, "");
+    const valid = /^\+?[0-9٠-٩۰-۹ ().-]+$/.test(phone.value.trim()) && digits.length >= 7 && digits.length <= 15;
+    phone.setCustomValidity(phone.value && !valid ? "Enter a phone number with 7 to 15 digits." : "");
+  }
+  $("#bookingForm").addEventListener("input", validateContact);
   const today = () => HelloMayaClosure.dubaiDateString(new Date());
   function reviewNote(quote) {
     return quote.review.length ? "Stock check required for " + quote.review.join(", ") + ". We may need to source pieces and revise the price." : "";
@@ -492,7 +538,7 @@
       ? `<div class="deposit"><span>Refundable table cloth deposit</span><span>${AED(quote.clothDeposit)}</span></div>
          <p class="booking__deposit-note">${clothPhrase(quote.cloths)}. Not included in the estimated total.</p>`
       : `<p class="booking__deposit-note">No table cloth on this selection, so there is no cloth deposit.</p>`;
-    const payment = HelloMayaPricing.confirmationEstimate(quote, today(), dateInput.value);
+    const payment = !preliminary() && HelloMayaPricing.confirmationEstimate(quote, today(), dateInput.value);
     const extended = $("#bkDuration").value === "More than 8 hours";
     summaryBox.innerHTML = `
       <ul>
@@ -510,7 +556,8 @@
       ${!quote.zone ? `<p class="booking__minimum">${BUSINESS.minimumOrder} Delivery and zone to confirm.</p>` : ""}
       ${quote.review.length ? `<p class="booking__minimum">${reviewNote(quote)}</p>` : ""}
       ${extended ? "<p>Extra time beyond 8 hours is quoted separately.</p>" : ""}
-      ${payment && !extended && !HelloMayaClosure.isClosureDate(dateInput.value) ? `<p>Estimated confirmation payment if available: <strong>${AED(payment.amount)}</strong> (${payment.half ? "50%" : "100%"} of rental and delivery plus full cloth deposit).</p>` : ""}
+      ${payment && !extended && !HelloMayaClosure.isClosureDate(dateInput.value) ? `<p>Estimated confirmation payment if available: <strong>${AED(payment.amount)}</strong> (${payment.half ? "50%" : "100%"} of rental and delivery plus any cloth deposit).</p>` : ""}
+      ${preliminary() ? "<p>Preliminary enquiry only. We’ll need an exact date and time before quoting.</p>" : ""}
       <p>${CONFIRMATION.held} No automatic hold.</p>`;
   }
   renderSummary();
@@ -524,7 +571,9 @@
       el.hidden = !policy.closureNoticeVisible(local);
       el.textContent = policy.MESSAGE;
     });
-    const closed = !!dateInput.value && dateInput.value < dateInput.min;
+    refreshMonths(dateInput.min);
+    const closed = !dateInput.disabled && !!dateInput.value &&
+      (!/^\d{4}-\d{2}-\d{2}$/.test(dateInput.value) || dateInput.value < dateInput.min);
     closureWarn.textContent = local > policy.FIRST ? "Choose today or a later date in Dubai." : policy.MESSAGE;
     dateInput.setCustomValidity(closed ? closureWarn.textContent : "");
     closureWarn.hidden = !closed;
@@ -533,9 +582,13 @@
     renderSummary();
     return closed;
   }
-  syncClosureDate();
+  syncPreferences();
+  $("#dateFlexible").addEventListener("change", syncPreferences);
+  $("#timeFlexible").addEventListener("change", syncPreferences);
+  window.addEventListener("pageshow", syncPreferences);
   dateInput.addEventListener("input", syncClosureDate);
   dateInput.addEventListener("change", syncClosureDate);
+  timeInput.addEventListener("input", renderSummary);
   window.addEventListener("focus", () => {
     if (dateInput.min !== (today() > HelloMayaClosure.FIRST ? today() : HelloMayaClosure.FIRST)) syncClosureDate();
   });
@@ -543,11 +596,9 @@
   /* ── submit → WhatsApp enquiry. This does not reserve the date. ── */
   $("#bookingForm").addEventListener("submit", event => {
     event.preventDefault();
-    if (syncClosureDate()) {
-      dateInput.reportValidity();
-      dateInput.focus();
-      return;
-    }
+    syncPreferences();
+    validateContact();
+    if (!event.currentTarget.reportValidity()) return;
     const quote = HelloMayaPricing.buildQuote(catalog, selectionForQuote());
     showNotice("");
     if (!quote.lines.length) {
@@ -562,12 +613,16 @@
       $("#bkWallChoice").scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
-    const dateStr = new Date($("#bkDate").value + "T00:00:00")
+    const dateStr = dateInput.disabled || !dateInput.value
+      ? "TBC" + (!month.disabled && month.value ? " — preferred month: " + month.selectedOptions[0].text : "")
+      : new Date(dateInput.value + "T00:00:00")
       .toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     const guests = $("#bkGuests").value.trim();
 
     const msg = [
-      `Hi ${BUSINESS.name}! I'd like to check availability for my event.`,
+      preliminary()
+        ? `Hi ${BUSINESS.name}! Preliminary enquiry only. My schedule is undecided. Please help me plan.`
+        : `Hi ${BUSINESS.name}! I'd like to check availability for my event.`,
       ``,
       ...quote.lines.map(line => `• ${line.label} — ${line.amount ? AED(line.amount) : "Included"}`),
       `Rental subtotal: ${AED(quote.rental)}`,
@@ -579,18 +634,22 @@
         : "Refundable table cloth deposit: AED 0 (no table cloth on this selection)",
       quote.belowMinimum ? `${BUSINESS.minimumOrder} This selection is ${AED(quote.rental)} before delivery, under the ${AED(quote.minimum)} minimum for ${quote.zone.name}.` : null,
       ``,
+      "Requested details (unverified)",
       `Date: ${dateStr}`,
-      `Start time: ${$("#bkTime").value}`,
+      "Start time (Dubai): " + (timeInput.disabled || !timeInput.value
+        ? "TBC" + (!period.disabled && period.value ? " — preference: " + period.value : "")
+        : timeInput.value),
       `Duration: ${$("#bkDuration").value}`,
       BUSINESS.rentalNote,
       `Event type: ${$("#bkType").value}`,
-      guests ? `Guest count: ${guests}` : null,
+      guests ? `Guests: ${guests}` : "Guests: TBC",
       `Location: ${locationSel.options[locationSel.selectedIndex].text}${$("#bkAddress").value ? " — " + $("#bkAddress").value : ""}`,
       ``,
       `Name: ${$("#bkName").value}`,
       `Phone: ${$("#bkPhone").value}`,
       $("#bkNotes").value ? `Notes: ${$("#bkNotes").value}` : null,
       ``,
+      preliminary() ? "This estimate is for planning only. No quotation, booking or hold requested." :
       "Please confirm the date, stock and delivery zone before quoting. I understand this enquiry does not reserve anything.",
     ].filter(line => line !== null).join("\n");
 

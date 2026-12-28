@@ -223,7 +223,8 @@ const built = fs.readFileSync("build.js", "utf8");
 const render = fs.readFileSync("js/render.js", "utf8");
 const sources = page + main + data + built + render;
 assert.ok(page.includes("packages--seating"));
-assert.ok(page.includes(BUSINESS.wallOffer));
+assert.ok(page.includes("data-wall-copy"));
+assert.ok(fs.readFileSync("dist/index.html", "utf8").includes(BUSINESS.wallOffer));
 assert.ok(data.includes("There is a minimum order of AED 350 for delivery in Damac Hills 2"));
 assert.ok(page.includes("data-minimum-copy"));
 assert.ok(page.includes('id="deliveryZones"'));
@@ -330,3 +331,22 @@ assert.strictEqual(photo({"wall-white":2}).rental,749);
 assert.strictEqual(photo({"wall-blush":2}).rental,1424);
 assert.strictEqual(extrasQuote(null, {...both, "table-kids":1}).rental,845);
 console.log("loose tables, Photo Corner, wall colours, delivery and confirmation passed");
+
+const catalogue = JSON.parse(fs.readFileSync("dist/catalogue.json", "utf8"));
+const spec = JSON.parse(fs.readFileSync("dist/.well-known/openapi.json", "utf8"));
+assert.deepStrictEqual(Object.keys(spec.paths), ["/catalogue.json"]);
+assert.deepStrictEqual(Object.keys(spec.paths["/catalogue.json"]), ["get"]);
+assert.strictEqual(catalogue.enquiry, BUSINESS.site + "#book");
+assert.strictEqual(catalogue.flowerWallOffer, BUSINESS.wallOffer);
+assert.deepStrictEqual(catalogue.packages.map(p => p.price), [349,449,849,749,95,190]);
+assert.deepStrictEqual(catalogue.delivery.map(z => [z.minimumRental,z.fee]), [[350,0],[500,150],[500,250],[500,250]]);
+assert.strictEqual(catalogue.refundablePerSuppliedCloth, 50);
+assert.ok(!/whatsappDisplay|971585|"(max|stock|phone|email|bookings|customer|token|address)"|\/admin\/|\/api\//i.test(JSON.stringify(catalogue)));
+for (const pagePath of ["", "flower-walls/", "kids-party-rentals/", "tables/", "cake-stands/", "chiavari-chairs/"]) {
+  const html = fs.readFileSync("dist/" + pagePath + "index.html", "utf8");
+  assert.ok(html.includes('rel="service-desc" href="/.well-known/openapi.json"'));
+  assert.ok(html.includes('href="/catalogue.json"'));
+  assert.ok(html.includes('id="guide"'));
+  assert.ok(html.includes(BUSINESS.responseNote));
+}
+console.log("Public catalogue and discovery passed");
