@@ -5,7 +5,7 @@
       FAQ, delivery wording) into dist/index.html, using the same data.js and
       render.js the browser uses. Crawlers that do not run JavaScript, which
       includes most AI assistants, then see the full page.
-   3. Writes rental pages with their own titles, FAQ and Product offers.
+   3. Writes rental pages with their own titles, FAQ and rental services.
    4. Adds JSON-LD structured data (Organization, offers, FAQ).
    5. Generates robots.txt, sitemap.xml and llms.txt. */
 const fs = require("fs");
@@ -108,13 +108,9 @@ function deliveryTerms() {
 }
 
 // Rentals are quoted for a date, not retail stock shipped to a buyer.
-function rentalFields() {
-  return {
-    businessFunction: "http://purl.org/goodrelations/v1#LeaseOut",
-    description: "Rental subject to date and stock checks. " + BUSINESS.minimumOrder,
-  };
-}
-const PRODUCT_PAGE = {
+const LEASE = "http://purl.org/goodrelations/v1#LeaseOut";
+const RENTAL_PAGE = {
+  "pkg-photo": "flower-walls/",
   "wall-blush": "flower-walls/",
   "wall-white": "flower-walls/",
   "chair-adult": "chiavari-chairs/",
@@ -125,7 +121,8 @@ const PRODUCT_PAGE = {
   "pkg-kids-4": "kids-party-rentals/",
   "pkg-kids-8": "kids-party-rentals/",
 };
-const PRODUCT_IMAGE = {
+const RENTAL_IMAGE = {
+  "pkg-photo": "assets/img/setup-flowerwall-table.webp",
   "wall-blush": "assets/img/wall-blush.webp",
   "wall-white": "assets/img/wall-whiterose.webp",
   "chair-adult": "assets/img/setup-blue-runner.webp",
@@ -137,21 +134,7 @@ const PRODUCT_IMAGE = {
   "pkg-kids-8": "assets/img/setup-kids-safari.webp",
 };
 
-function offerFields(price, pageUrl) {
-  if (!ALLOWED_PRICES.has(price)) throw new Error("Refusing price that is not on the site: " + price);
-  return {
-    "@type": "Offer",
-    price,
-    priceCurrency: "AED",
-    ...rentalFields(),
-    url: pageUrl,
-    itemCondition: "https://schema.org/UsedCondition",
-    areaServed: { "@type": "City", name: "Dubai" },
-    seller: { "@type": "Organization", name: BUSINESS.name },
-  };
-}
-
-function businessNode() {
+function businessNode(services) {
   return {
     "@type": "Organization",
     "@id": SITE + "#business",
@@ -178,25 +161,7 @@ function businessNode() {
     hasOfferCatalog: {
       "@type": "OfferCatalog",
       name: "Party rentals",
-      itemListElement: [
-        ...livePackages().map(p => ({
-          "@type": "Offer",
-          price: p.price,
-          priceCurrency: "AED",
-          url: p.children ? abs("kids-party-rentals/") : `${SITE}#packages`,
-          ...rentalFields(),
-          itemOffered: {
-            "@type": "Service",
-            name: `${p.name} collection`,
-            description: p.items.map(strip).join("; "),
-            areaServed: { "@type": "City", name: "Dubai" },
-          },
-        })),
-        ...ITEMS.map(i => ({
-          ...offerFields(i.price, abs(PRODUCT_PAGE[i.id])),
-          itemOffered: { "@id": `${SITE}#product-${i.id}` },
-        })),
-      ],
+      itemListElement: services.map(service => ({ "@id": service.offers["@id"] })),
     },
   };
 }
@@ -213,39 +178,36 @@ function faqNode(faqs, id) {
   };
 }
 
-function offerNode(name, description, price, pageUrl, image, id) {
+// One service and one lease offer per rental. The catalogue references
+// those offers on this page without repeating unrelated prices.
+function rentalService(entry) {
+  const id = SITE + "#rental-" + entry.id;
+  const url = abs(RENTAL_PAGE[entry.id] || "#packages");
+  const provider = { "@id": SITE + "#business" };
+  const description = entry.items ? entry.items.map(strip).join(", ")
+    : [entry.detail, entry.spaceNote, entry.unit === "wall" && BUSINESS.wallOffer].filter(Boolean).join(" ");
   return {
-    "@type": "Product",
+    "@type": "Service",
     "@id": id,
-    name,
-    description,
-    image: abs(image),
-    brand: { "@type": "Brand", name: BUSINESS.name },
-    url: pageUrl,
-    offers: offerFields(price, pageUrl),
+    name: entry.name,
+    serviceType: "Event equipment rental with delivery, setup and collection",
+    description: description || entry.name,
+    image: abs(RENTAL_IMAGE[entry.id] || "assets/img/setup-blue-runner.webp"),
+    provider,
+    areaServed: { "@type": "City", name: "Dubai" },
+    url,
+    offers: {
+      "@type": "Offer",
+      "@id": SITE + "#offer-" + entry.id,
+      itemOffered: { "@id": id },
+      offeredBy: provider,
+      businessFunction: { "@id": LEASE },
+      price: entry.price,
+      priceCurrency: "AED",
+      description: "Rental subject to date and stock checks. " + BUSINESS.rentalNote + " " + BUSINESS.minimumOrder,
+      url,
+    },
   };
-}
-
-function itemProduct(item, pageUrl, image) {
-  return offerNode(
-    item.name,
-    [item.detail, item.spaceNote].filter(Boolean).join(" ") || item.name,
-    item.price,
-    pageUrl,
-    image,
-    `${SITE}#product-${item.id}`
-  );
-}
-
-function packageProduct(pkg, pageUrl, image) {
-  return offerNode(
-    pkg.name,
-    pkg.items.map(strip).join("; "),
-    pkg.price,
-    pageUrl,
-    image,
-    `${SITE}#product-${pkg.id}`
-  );
 }
 
 function jsonLd(graph) {
@@ -256,15 +218,8 @@ function jsonLd(graph) {
   return { html: `<script type="application/ld+json">\n${json}\n</script>`, data: parsed };
 }
 
-function catalogProducts() {
-  return ITEMS.map(item => itemProduct(
-    item,
-    abs(PRODUCT_PAGE[item.id]),
-    PRODUCT_IMAGE[item.id]
-  ));
-}
-
 function structuredData() {
+  const services = [...livePackages(), ...ITEMS].map(rentalService);
   const website = {
     "@type": "WebSite",
     "@id": SITE + "#website",
@@ -274,8 +229,8 @@ function structuredData() {
     publisher: { "@id": SITE + "#business" },
   };
   return jsonLd([
-    businessNode(),
-    ...catalogProducts(),
+    businessNode(services),
+    ...services,
     website,
     faqNode(FAQ, SITE + "#faq"),
   ]).html;
@@ -490,10 +445,10 @@ function rentalPages() {
       image: IMG.setup,
       images: [IMG.setup, IMG.blush, IMG.white],
       faqs: flowerFaqs,
-      products: [
-        itemProduct(blush, abs(PRODUCT_PAGE[blush.id]), PRODUCT_IMAGE[blush.id]),
-        itemProduct(white, abs(PRODUCT_PAGE[white.id]), PRODUCT_IMAGE[white.id]),
-        packageProduct(photo, abs("flower-walls/"), "assets/img/setup-flowerwall-table.webp"),
+      services: [
+        rentalService(blush),
+        rentalService(white),
+        rentalService(photo),
       ],
       main: `
         <p class="hero__sub">Freestanding artificial flower walls for birthdays, baby showers and photo corners. We bring the wall, set it up, and collect it after.</p>
@@ -533,7 +488,7 @@ function rentalPages() {
       image: IMG.blue,
       images: [IMG.blue],
       faqs: chairFaqs,
-      products: [itemProduct(adultChair, abs(PRODUCT_PAGE[adultChair.id]), PRODUCT_IMAGE[adultChair.id])],
+      services: [rentalService(adultChair)],
       main: `
         <p class="hero__sub">White Chiavari chairs for parties at home or at your venue. Adult chairs have a cushioned seat. Children's chairs have no cushion.</p>
         <div class="hero__actions">
@@ -568,7 +523,7 @@ function rentalPages() {
       image: IMG.blue,
       images: [IMG.blue, IMG.setup],
       faqs: tableFaqs,
-      products: [itemProduct(adultTable, abs(PRODUCT_PAGE[adultTable.id]), PRODUCT_IMAGE[adultTable.id])],
+      services: [rentalService(adultTable)],
       main: `
         <p class="hero__sub">Rectangle tables with white covers for adult parties, and a smaller children's table with an adjustable height.</p>
         <div class="hero__actions">
@@ -608,7 +563,7 @@ function rentalPages() {
       image: IMG.cakeStandsHero,
       images: [IMG.cakeStandsHero, IMG.cakeStands],
       faqs: cakeFaqs,
-      products: [itemProduct(cakeStand, abs(PRODUCT_PAGE[cakeStand.id]), PRODUCT_IMAGE[cakeStand.id])],
+      services: [rentalService(cakeStand)],
       main: `
         <p class="hero__sub">White pleated cylinder plinths with clear round tops, for cakes, desserts and displays. Add them to a collection or book them on their own.</p>
         <div class="hero__actions">
@@ -647,11 +602,11 @@ function rentalPages() {
       image: IMG.kidsPink,
       images: [IMG.kidsPink, IMG.kidsSafari],
       faqs: kidsFaqs,
-      products: [
-        itemProduct(kidsChair, abs(PRODUCT_PAGE[kidsChair.id]), PRODUCT_IMAGE[kidsChair.id]),
-        itemProduct(kidsTable, abs(PRODUCT_PAGE[kidsTable.id]), PRODUCT_IMAGE[kidsTable.id]),
-        packageProduct(gathering, abs(PRODUCT_PAGE[gathering.id]), PRODUCT_IMAGE[gathering.id]),
-        packageProduct(celebration, abs(PRODUCT_PAGE[celebration.id]), PRODUCT_IMAGE[celebration.id]),
+      services: [
+        rentalService(kidsChair),
+        rentalService(kidsTable),
+        rentalService(gathering),
+        rentalService(celebration),
       ],
       main: `
         <p class="hero__sub">Child-sized tables and Chiavari chairs for parties in Dubai. The children's chairs have no cushion. We deliver, set up and collect.</p>
@@ -694,9 +649,9 @@ function pageDocument(page, sourceHtml) {
   footer = footer.replaceAll(here, `${here} aria-current="page"`);
   const url = abs(page.path);
   const graph = jsonLd([
-    businessNode(),
+    businessNode(page.services),
     faqNode(page.faqs, url + "#faq"),
-    ...page.products,
+    ...page.services,
   ]);
   return `<!DOCTYPE html>
 <html lang="en">
@@ -950,11 +905,13 @@ function assertJson(html, label, faqs) {
       if (!JSON.stringify(business.areaServed).includes("Dubai")) throw new Error("areaServed must include Dubai");
       if (!business.sameAs.includes(SAME_AS)) throw new Error("Bad sameAs");
     }
-    walkOffers(graph);
-    const products = [];
-    collectProducts(graph, products);
-    if (!products.length) throw new Error(label + " missing Product");
-    products.forEach(product => assertProductSnippet(product, label));
+    if (/"@type"\s*:\s*"Product"|"(availability|shippingDetails|hasMerchantReturnPolicy|priceValidUntil|itemCondition)"\s*:/.test(block[1])) {
+      throw new Error(label + " contains retail or unsupported stock claims");
+    }
+    const services = graph.filter(node => node["@type"] === "Service");
+    const catalog = business.hasOfferCatalog.itemListElement;
+    if (!services.length || catalog.length !== services.length) throw new Error(label + " missing rental services");
+    services.forEach((service, i) => assertService(service, catalog[i], label));
     if (faqs) {
       const faq = graph.find(node => node["@type"] === "FAQPage");
       if (!faq) throw new Error(label + " missing FAQPage");
@@ -967,19 +924,10 @@ function assertJson(html, label, faqs) {
   }
 }
 
-function collectProducts(node, out) {
-  if (!node || typeof node !== "object") return;
-  if (node["@type"] === "Product") out.push(node);
-  for (const value of Object.values(node)) {
-    if (Array.isArray(value)) value.forEach(item => collectProducts(item, out));
-    else if (value && typeof value === "object") collectProducts(value, out);
-  }
-}
-
-function assertProductSnippet(product, where) {
-  const name = product.name || "(unnamed)";
-  if (!product.name || !product.description) throw new Error(`${where} ${name} needs name and description`);
-  const images = Array.isArray(product.image) ? product.image : [product.image];
+function assertService(service, reference, where) {
+  const name = service.name;
+  if (!name || !service.description || !service.serviceType) throw new Error(where + " incomplete rental service");
+  const images = Array.isArray(service.image) ? service.image : [service.image];
   if (!images.length || images.some(image => typeof image !== "string" || !image.startsWith("https://www.hellomayaevents.com/"))) {
     throw new Error(`${where} ${name} needs an absolute image URL`);
   }
@@ -987,35 +935,17 @@ function assertProductSnippet(product, where) {
     const rel = image.replace("https://www.hellomayaevents.com/", "");
     if (!fs.existsSync(rel)) throw new Error(`${where} ${name} image is not a site file: ${rel}`);
   });
-  if (!product.brand || product.brand.name !== BUSINESS.name) throw new Error(`${where} ${name} brand must be Hello Maya Events`);
-  const offer = product.offers;
-  if (!offer || offer["@type"] !== "Offer" || Array.isArray(offer)) throw new Error(`${where} ${name} offers must be one Offer object`);
-  if (typeof offer.price !== "number" || !ALLOWED_PRICES.has(offer.price)) throw new Error(`${where} ${name} price is not a site price`);
-  if (offer.priceCurrency !== "AED") throw new Error(`${where} ${name} priceCurrency`);
-  if (typeof offer.url !== "string" || !offer.url.startsWith("https://www.hellomayaevents.com/")) throw new Error(`${where} ${name} offer url`);
-  if (offer.itemCondition !== "https://schema.org/UsedCondition") throw new Error(`${where} ${name} itemCondition`);
-  if (!offer.seller || offer.seller.name !== BUSINESS.name) throw new Error(`${where} ${name} seller`);
-  assertRental(offer, where, name);
-  if (product.review || product.aggregateRating || offer.review) throw new Error(`${where} ${name} must not invent a review`);
-}
-
-function assertRental(offer, where, name) {
-  if (offer.availability || offer.priceValidUntil || offer.hasMerchantReturnPolicy ||
-      offer.businessFunction !== "http://purl.org/goodrelations/v1#LeaseOut") {
-    throw new Error(where + " misleading rental offer: " + name);
+  const entry = [...ITEMS, ...livePackages()].find(item => service["@id"] === SITE + "#rental-" + item.id);
+  const offer = service.offers;
+  if (!entry || entry.name !== name || service.areaServed.name !== "Dubai" ||
+      service.provider["@id"] !== SITE + "#business" || service.url !== abs(RENTAL_PAGE[entry.id] || "#packages")) {
+    throw new Error(where + " incorrect rental details: " + name);
   }
-}
-
-function walkOffers(node) {
-  if (!node || typeof node !== "object") return;
-  if (node["@type"] === "Offer") {
-    if (node.priceCurrency !== "AED") throw new Error("Offer is not AED");
-    if (!ALLOWED_PRICES.has(node.price)) throw new Error("Offer price is not a site price: " + node.price);
-    assertRental(node, "offer", node.itemOffered && node.itemOffered.name || node.price);
-  }
-  for (const value of Object.values(node)) {
-    if (Array.isArray(value)) value.forEach(walkOffers);
-    else if (value && typeof value === "object") walkOffers(value);
+  if (!offer || offer["@type"] !== "Offer" || offer.itemOffered["@id"] !== service["@id"] ||
+      offer["@id"] !== reference["@id"] || offer.offeredBy["@id"] !== service.provider["@id"] ||
+      offer.businessFunction["@id"] !== LEASE || offer.url !== service.url ||
+      offer.priceCurrency !== "AED" || offer.price !== entry.price || !ALLOWED_PRICES.has(offer.price)) {
+    throw new Error(where + " incorrect rental offer: " + name);
   }
 }
 

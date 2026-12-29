@@ -58,7 +58,7 @@ Everything editable lives in **`js/data.js`**:
   that do not run JavaScript (most AI assistants) see the full page;
 - writes rental pages at `/flower-walls/`, `/chiavari-chairs/`, `/tables/`,
   `/cake-stands/` and `/kids-party-rentals/`;
-- adds JSON-LD structured data (Organization, Service and Product rental offers in AED, and a
+- adds JSON-LD structured data (Organization, Service and LeaseOut offers in AED, and a
   FAQPage on each page that matches the questions on that page);
 - generates `robots.txt` (all crawlers allowed), `sitemap.xml` (public pages and images) and `llms.txt` (a plain summary for AI assistants).
 
